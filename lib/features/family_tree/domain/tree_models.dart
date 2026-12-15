@@ -300,6 +300,41 @@ class TreeData {
     );
   }
 
+  /// Records of [familyId] whose parents are recorded by another family:
+  /// the top of a branch family's own part of the clan tree.
+  List<TreePerson> branchRootsOf(String familyId) {
+    final ours = persons.values.where((p) => p.familyId == familyId).toList();
+    return _sorted(
+      ours
+          .where((p) => parentsOf(p.id).isNotEmpty && parentsOf(p.id).every((x) => x.familyId != familyId))
+          .map((p) => p.id),
+    );
+  }
+
+  /// "Our branch": each branch root with spouses and all descendants (with
+  /// their spouses), plus the roots' ancestors for context. Null when
+  /// [familyId] is not a branch of a bigger clan tree.
+  TreeData? branchView(String familyId) {
+    final roots = branchRootsOf(familyId);
+    if (roots.isEmpty) return null;
+    final keep = <String>{};
+    for (final r in roots) {
+      keep.addAll(branch(r.id).persons.keys);
+      final up = [...parentsOf(r.id)];
+      while (up.isNotEmpty) {
+        final p = up.removeLast();
+        if (keep.add(p.id)) up.addAll(parentsOf(p.id));
+      }
+    }
+    if (keep.length >= persons.length) return null;
+    return TreeData(
+      persons: [for (final id in keep) ?persons[id]],
+      relations: relations.where((r) => keep.contains(r.personA) && keep.contains(r.personB)).toList(),
+      familyNames: familyNames,
+      merges: merges,
+    );
+  }
+
   /// The oldest generation of the tree (people with no parents who are not
   /// married into the tree), oldest first: the natural "root" of a print.
   List<TreePerson> get roots {

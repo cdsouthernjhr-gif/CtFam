@@ -1789,5 +1789,101 @@
         "type": "int"
       }
     }
+  },
+  "treeBranchInvite": "Jemput sebagai cabang",
+  "treeBranchInviteHint": "Dia daftar app dan mengurus cabangnya sendiri",
+  "treeBranchInviteTitle": "Jemputan cabang untuk {name}",
+  "treeBranchInviteBody": "Minta {name} daftar FamilySync dan imbas kod ini. Keluarga cabang baharu akan dicipta dan disambung terus, dan {count} rekod ({name}, pasangan dan keturunan) akan diurus oleh cabang itu. Kod untuk sekali guna sahaja.",
+  "treeBranchShareText": "{name}, anda dijemput mengurus cabang anda dalam salasilah \"{family}\" di FamilySync.\n\nKod: {code}\nPautan: {link}\n\nTamat tempoh: {date}",
+  "treeBranchHandover": "Serahkan kepada keluarga cabang",
+  "treeBranchHandoverPick": "Pilih keluarga cabang",
+  "treeBranchHandoverNone": "Tiada keluarga cabang yang disambung terus di bawah keluarga ini.",
+  "treeBranchHandoverConfirm": "Serahkan {count} rekod (cabang {name}) kepada {family}? Mereka akan mengurus rekod ini. Jika sambungan diputuskan, rekod kembali kepada keluarga ini.",
+  "treeBranchHandedOver": "{count} rekod diserahkan",
+  "treeViewOurBranch": "Cabang kami",
+  "treeViewWholeClan": "Seluruh rumpun",
+  "joinBranchTitle": "Jemputan cabang salasilah",
+  "joinBranchBody": "Anda ialah {person} dalam salasilah {family}. Keluarga baharu akan dicipta untuk cabang anda dan disambung terus ke {family}. {count} rekod (anda, pasangan dan keturunan) akan diurus oleh keluarga anda.",
+  "joinBranchFamilyName": "Nama keluarga cabang",
+  "joinBranchDefaultName": "Keluarga {name}",
+  "joinBranchAction": "Cipta cabang & sambung",
+  "branchRedeemJoined": "Cabang dicipta dan disambung ke salasilah",
+  "branchRedeemUsed": "Kod ini sudah digunakan",
+  "branchRedeemAlreadyInTree": "Rekod ini sudah dipautkan ke akaun lain, atau anda sudah ada dalam salasilah ini",
+  "@treeBranchInviteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@treeBranchInviteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@treeBranchShareText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "family": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@treeBranchHandoverConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "@treeBranchHandedOver": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@joinBranchBody": {
+    "placeholders": {
+      "person": {
+        "type": "String"
+      },
+      "family": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@joinBranchDefaultName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

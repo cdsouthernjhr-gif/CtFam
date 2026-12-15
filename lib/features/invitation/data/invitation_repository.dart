@@ -68,6 +68,25 @@ class InvitationRepository {
     return RedeemResult.fromJson(res);
   });
 
+  /// A branch invitation (from the family tree); null when not usable.
+  Future<BranchPreview?> previewBranch(String code) => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'preview_branch_invitation',
+      params: {'p_code': InviteCode.normalize(code)},
+    );
+    if (rows.isEmpty) return null;
+    return BranchPreview.fromJson(rows.first as Map<String, dynamic>);
+  });
+
+  /// Creates the branch family, links it and moves the branch there.
+  Future<(BranchRedeemStatus, String?)> redeemBranch(String code, String familyName) => _guard(() async {
+    final res = await _client.rpc<Map<String, dynamic>>(
+      'redeem_branch_invitation',
+      params: {'p_code': InviteCode.normalize(code), 'p_family_name': familyName.trim()},
+    );
+    return (BranchRedeemStatus.parse(res['status'] as String?), res['family_id'] as String?);
+  });
+
   Future<T> _guard<T>(Future<T> Function() run) async {
     try {
       return await run();

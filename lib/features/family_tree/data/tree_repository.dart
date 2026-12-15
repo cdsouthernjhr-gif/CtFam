@@ -167,6 +167,23 @@ class TreeRepository {
 
   Future<void> deleteRelation(String id) => _guard(() => _client.rpc<void>('delete_relation', params: {'p_id': id}));
 
+  // ---------------------------------------------------------------- branches
+  /// Single-use code inviting [personId] to start a branch family.
+  Future<({String code, DateTime expiresAt})> createBranchInvitation(String personId) => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>('create_branch_invitation', params: {'p_person_id': personId});
+    final row = Map<String, dynamic>.from(rows.first as Map);
+    return (code: row['code'] as String, expiresAt: DateTime.parse(row['expires_at'] as String).toLocal());
+  });
+
+  /// Hands [personId]'s branch to a family linked directly under theirs.
+  Future<int> transferBranch(String personId, String childFamilyId) => _guard(() async {
+    final n = await _client.rpc<int>(
+      'transfer_branch',
+      params: {'p_person_id': personId, 'p_child_family_id': childFamilyId},
+    );
+    return n;
+  });
+
   // ---------------------------------------------------------------- photos
   static const photoBucket = 'tree-photos';
   static const _uuid = Uuid();

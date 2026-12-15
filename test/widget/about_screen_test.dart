@@ -18,7 +18,13 @@ void main() {
     expect(find.text('FamilySync'), findsOneWidget);
     expect(find.textContaining('$latestFeatureVersion+99'), findsOneWidget);
     expect(find.text('Baharu dalam versi $latestFeatureVersion'), findsOneWidget);
-    expect(find.text('Menu Tentang: versi dan senarai semua fungsi'), findsWidgets);
+    final newest = [
+      for (final a in appFeatureAreas)
+        for (final f in a.features)
+          if (f.since == latestFeatureVersion) f.ms,
+    ];
+    expect(newest, isNotEmpty);
+    expect(find.text(newest.first), findsWidgets, reason: 'listed under "new in this version"');
 
     await tester.scrollUntilVisible(find.text('Kutipan'), 200);
     await tester.tap(find.text('Kutipan'));

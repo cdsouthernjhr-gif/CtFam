@@ -14,6 +14,7 @@ import '../../family/presentation/family_providers.dart';
 import '../data/tree_repository.dart';
 import '../domain/tree_layout.dart';
 import '../domain/tree_models.dart';
+import 'branch_invite.dart';
 import 'person_form_sheet.dart';
 import 'person_screen.dart';
 import 'person_spin_dialog.dart';
@@ -86,11 +87,36 @@ class FamilyTreeScreen extends ConsumerWidget {
       body: AsyncValueView(
         value: tree,
         onRetry: () => ref.invalidate(treeDataProvider(familyId)),
-        data: (data) {
-          final mine = data.personForUser(me);
+        data: (all) {
+          final mine = all.personForUser(me);
+          final branchView = all.branchView(familyId);
+          final showBranch = branchView != null && ref.watch(treeBranchViewProvider);
+          final data = showBranch ? branchView : all;
           return Column(
             children: [
               _TreeCover(familyId: familyId, admin: admin),
+              if (branchView != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 0),
+                  child: SegmentedButton<bool>(
+                    key: const Key('tree.viewToggle'),
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: true,
+                        icon: const Icon(Icons.call_split),
+                        label: Text(l10n.treeViewOurBranch),
+                      ),
+                      ButtonSegment(
+                        value: false,
+                        icon: const Icon(Icons.hub_outlined),
+                        label: Text(l10n.treeViewWholeClan),
+                      ),
+                    ],
+                    selected: {showBranch},
+                    onSelectionChanged: (v) => ref.read(treeBranchViewProvider.notifier).set(v.first),
+                  ),
+                ),
               if (mine == null)
                 Card(
                   margin: const EdgeInsets.all(AppSpacing.md),
@@ -139,8 +165,7 @@ class FamilyTreeScreen extends ConsumerWidget {
                         highlightId: mine?.id,
                         onLongPress: adminFamilies.isEmpty
                             ? null
-                            : (p) =>
-                                  _personActions(context, ref, familyId, data, p, adminFamilies.contains(p.familyId)),
+                            : (p) => _personActions(context, ref, familyId, all, p, adminFamilies.contains(p.familyId)),
                       ),
               ),
             ],
@@ -197,6 +222,21 @@ class FamilyTreeScreen extends ConsumerWidget {
                 title: Text(l10n.treeAddSpouse),
                 onTap: () => Navigator.of(ctx).pop('spouse'),
               ),
+              if (homeAdmin) ...[
+                ListTile(
+                  key: const Key('tree.branchInvite'),
+                  leading: const Icon(Icons.call_split),
+                  title: Text(l10n.treeBranchInvite),
+                  subtitle: Text(l10n.treeBranchInviteHint),
+                  onTap: () => Navigator.of(ctx).pop('branch'),
+                ),
+                ListTile(
+                  key: const Key('tree.branchHandover'),
+                  leading: const Icon(Icons.move_down),
+                  title: Text(l10n.treeBranchHandover),
+                  onTap: () => Navigator.of(ctx).pop('handover'),
+                ),
+              ],
               if (homeAdmin)
                 ListTile(
                   leading: Icon(Icons.delete_outline, color: Theme.of(ctx).colorScheme.error),
@@ -227,6 +267,10 @@ class FamilyTreeScreen extends ConsumerWidget {
             _ => RelationChoice.child,
           },
         );
+      case 'branch':
+        await showBranchInvite(context, ref, tree, person);
+      case 'handover':
+        await handOverBranch(context, ref, familyId, tree, person);
       case 'delete':
         final ok = await confirmDialog(
           context,

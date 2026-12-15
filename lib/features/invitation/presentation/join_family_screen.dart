@@ -40,6 +40,8 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> with Submit
     text: widget.initialCode == null ? '' : InviteCode.format(widget.initialCode!),
   );
   InvitationPreview? _preview;
+  BranchPreview? _branch;
+  final _branchName = TextEditingController();
   bool _checked = false;
 
   @override
@@ -55,6 +57,7 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> with Submit
   @override
   void dispose() {
     _code.dispose();
+    _branchName.dispose();
     super.dispose();
   }
 
@@ -63,10 +66,17 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> with Submit
   void _check() {
     if (!_form.currentState!.validate()) return;
     submit(() async {
-      final preview = await ref.read(invitationRepositoryProvider).preview(_normalized!);
+      final repo = ref.read(invitationRepositoryProvider);
+      final preview = await repo.preview(_normalized!);
+      // Not a family invitation: maybe a branch invitation from a family tree.
+      final branch = preview == null ? await repo.previewBranch(_normalized!) : null;
       if (!mounted) return;
       setState(() {
         _preview = preview;
+        _branch = branch;
+        if (branch != null && _branchName.text.isEmpty) {
+          _branchName.text = context.l10n.joinBranchDefaultName(branch.personName.split(' ').first);
+        }
         _checked = true;
       });
     });
@@ -86,10 +96,37 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> with Submit
     if (mounted) context.go(Routes.home);
   });
 
+  void _joinBranch() {
+    if (!_form.currentState!.validate()) return;
+    submit(() async {
+      final (status, familyId) = await ref
+          .read(invitationRepositoryProvider)
+          .redeemBranch(_normalized!, _branchName.text);
+      if (!mounted) return;
+      final l10n = context.l10n;
+      final ok = status == BranchRedeemStatus.joined;
+      context.showMessage(switch (status) {
+        BranchRedeemStatus.joined => l10n.branchRedeemJoined,
+        BranchRedeemStatus.used => l10n.branchRedeemUsed,
+        BranchRedeemStatus.alreadyInTree => l10n.branchRedeemAlreadyInTree,
+        BranchRedeemStatus.expired => l10n.redeemExpired,
+        BranchRedeemStatus.revoked => l10n.redeemRevoked,
+        BranchRedeemStatus.rateLimited => l10n.redeemRateLimited,
+        BranchRedeemStatus.invalid => l10n.redeemInvalid,
+      }, error: !ok);
+      if (!ok) return;
+      final session = ref.read(sessionControllerProvider.notifier);
+      await session.refresh();
+      if (familyId != null) await session.switchFamily(familyId);
+      if (mounted) context.go(Routes.familyTree);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final preview = _preview;
+    final branch = _branch;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.joinTitle)),
       body: Form(
@@ -116,12 +153,13 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> with Submit
                 setState(() {
                   _checked = false;
                   _preview = null;
+                  _branch = null;
                 });
               },
               validator: (v) => InviteCode.extract(v ?? '') == null ? l10n.validationInviteCode : null,
             ),
             const SizedBox(height: AppSpacing.lg),
-            if (_checked && preview == null)
+            if (_checked && preview == null && branch == null)
               Card(
                 child: ListTile(
                   leading: Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error),
@@ -143,6 +181,44 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> with Submit
               ),
               const SizedBox(height: AppSpacing.lg),
               SubmitButton(label: l10n.joinFamilyNamed(preview.familyName), onPressed: _join, busy: submitting),
+            ] else if (branch != null) ...[
+              Card(
+                key: const Key('join.branch'),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.call_split, size: 32),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(child: Text(l10n.joinBranchTitle, style: Theme.of(context).textTheme.titleMedium)),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        l10n.joinBranchBody(
+                          branch.birthYear == null ? branch.personName : '${branch.personName} (${branch.birthYear})',
+                          branch.familyName,
+                          branch.peopleCount,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                key: const Key('join.branchName'),
+                controller: _branchName,
+                maxLength: 80,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(labelText: l10n.joinBranchFamilyName),
+                validator: (v) => (v ?? '').trim().isEmpty ? l10n.validationRequired : null,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SubmitButton(label: l10n.joinBranchAction, onPressed: _joinBranch, busy: submitting),
             ] else
               SubmitButton(label: l10n.checkCode, onPressed: _check, busy: submitting),
           ],

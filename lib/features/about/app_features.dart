@@ -147,6 +147,21 @@ const appFeatureAreas = <FeatureArea>[
       'Kad gambar 3D berputar dengan butiran seseorang',
       'Spinning 3D photo card with a person\'s details',
     ),
+    AppFeature(
+      '0.10.0',
+      'Jemput sebagai cabang: dia daftar, keluarga cabang dicipta dan disambung terus',
+      'Invite as a branch: they sign up, a branch family is created and linked at once',
+    ),
+    AppFeature(
+      '0.10.0',
+      'Rekod cabang (dia, pasangan, keturunan) diurus oleh keluarga cabang; kembali jika diputuskan',
+      'Branch records (them, spouse, descendants) managed by the branch; returned if unlinked',
+    ),
+    AppFeature(
+      '0.10.0',
+      'Paparan "Cabang kami" atau "Seluruh rumpun" dalam salasilah',
+      '"Our branch" or "Whole clan" view of the family tree',
+    ),
   ]),
   FeatureArea(Icons.payments_outlined, 'Kutipan', 'Collections', [
     AppFeature(

@@ -222,4 +222,33 @@ void main() {
     expect(safeNotificationRoute('/family-tree/$id'), '/family-tree/$id');
     expect(safeNotificationRoute('/family-tree/x'), isNull);
   });
+
+  test('branch view: our records, their descendants and ancestors for context', () {
+    TreePerson fp(String id, int year, String fam, {Gender g = Gender.male}) =>
+        TreePerson(id: id, familyId: fam, fullName: id, gender: g, birthDate: DateTime(year));
+    final t = TreeData(
+      persons: [
+        fp('atok', 1930, 'MAIN'),
+        fp('opah', 1932, 'MAIN', g: Gender.female),
+        fp('adik', 1965, 'MAIN'),
+        fp('kakak', 1960, 'BR', g: Gender.female),
+        fp('ipar', 1958, 'BR'),
+        fp('c1', 1985, 'BR'),
+        fp('g1', 2010, 'BR'),
+      ],
+      relations: [
+        spouse('atok', 'opah'),
+        parent('atok', 'kakak'),
+        parent('opah', 'kakak'),
+        parent('atok', 'adik'),
+        spouse('kakak', 'ipar'),
+        parent('kakak', 'c1'),
+        parent('c1', 'g1'),
+      ],
+    );
+    expect(t.branchRootsOf('BR').map((p) => p.id), ['kakak']);
+    final v = t.branchView('BR')!;
+    expect(v.persons.keys.toSet(), {'atok', 'opah', 'kakak', 'ipar', 'c1', 'g1'}, reason: 'not Adik');
+    expect(t.branchView('MAIN'), isNull, reason: 'the main family is not a branch');
+  });
 }

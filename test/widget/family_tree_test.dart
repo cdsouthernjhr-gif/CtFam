@@ -262,4 +262,43 @@ void main() {
     expect(find.byKey(const ValueKey('spin-card')), findsNothing);
     expect(tester.takeException().toString(), contains('GoRouter'), reason: 'navigates to the person page');
   });
+
+  testWidgets('a branch family opens on "Our branch" and can switch to the whole clan', (tester) async {
+    TreePerson fp(String id, String name, String fam, int year, {String? user}) =>
+        TreePerson(id: id, familyId: fam, fullName: name, gender: Gender.male, birthDate: DateTime(year), userId: user);
+    TreeRelation par(String a, String b) => TreeRelation(
+      id: '$a>$b',
+      familyId: 'F1',
+      kind: RelationKind.parent,
+      personA: a,
+      personB: b,
+      status: RelationStatus.confirmed,
+    );
+    when(() => repo.load('F1')).thenAnswer(
+      (_) async => TreeData(
+        persons: [
+          fp('atok', 'Atok', 'F0', 1930),
+          fp('pakcik', 'Pakcik', 'F0', 1962),
+          fp('saya', 'Amir', 'F1', 1960, user: 'u1'),
+          fp('anak', 'Anak Amir', 'F1', 1990),
+        ],
+        relations: [par('atok', 'saya'), par('atok', 'pakcik'), par('saya', 'anak')],
+        familyNames: const {'F0': 'Keluarga Besar', 'F1': 'Keluarga Amir'},
+      ),
+    );
+    await pumpLocalized(tester, const FamilyTreeScreen(), overrides: overrides(FamilyRole.owner));
+    expect(find.byKey(const Key('tree.viewToggle')), findsOneWidget);
+    expect(find.text('Anak Amir'), findsOneWidget);
+    expect(find.text('Atok'), findsOneWidget, reason: 'ancestors for context');
+    expect(find.text('Pakcik'), findsNothing, reason: 'other branches hidden in "Our branch"');
+
+    await tester.tap(find.text('Seluruh rumpun'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pakcik'), findsOneWidget);
+
+    await tester.longPress(find.byKey(const ValueKey('tree-card-anak')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tree.branchInvite')), findsOneWidget, reason: 'admin of the record\'s family');
+    expect(find.byKey(const Key('tree.branchHandover')), findsOneWidget);
+  });
 }

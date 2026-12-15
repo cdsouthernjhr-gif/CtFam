@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.10.0] - 2026-12-15: Branch invitations in the family tree
+
+### Added
+- **Invite as a branch** (family tree, long-press a person, owner/admin of that person's family): a
+  single-use code/QR. The person signs up and enters/scans it on "Join": a branch family is created
+  (they own it), linked under the main family at once, their account is linked to their record, and
+  their branch (them, their spouse, all descendants and the descendants' spouses) moves to the branch
+  family, which now manages those records. No re-typing, no duplicates; the main family still sees
+  everything.
+- **Hand over to a branch family**: the same for a family that is already linked.
+- Branch families open the tree on **Our branch** (the branch plus ancestors for context) and can
+  switch to **Whole clan**.
+- Unlinking a branch (or deleting the branch family) gives the moved records back to the main family;
+  people the branch added stay with it. Photos uploaded earlier stay visible and replaceable.
+
+### Database
+- Migration `20261215000100_branch_invitations`: `branch_invitations` (hashed single-use codes),
+  `branch_transfers`, RPCs `create_branch_invitation`, `revoke_branch_invitation`,
+  `preview_branch_invitation`, `redeem_branch_invitation`, `transfer_branch`; `remove_family_link`
+  and `delete_family` return handed-over records; tree photo policies follow the person.
+  pgTAP: `17_branch_invitations` (36 assertions).
+
 ## [0.9.11] - 2026-11-27: About screen
 
 ### Added

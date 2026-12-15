@@ -122,3 +122,48 @@ class RedeemResult {
   final RedeemStatus status;
   final String? familyId;
 }
+
+/// What a branch invitation code would do.
+class BranchPreview {
+  const BranchPreview({
+    required this.familyName,
+    required this.personName,
+    required this.birthYear,
+    required this.peopleCount,
+    required this.expiresAt,
+  });
+
+  factory BranchPreview.fromJson(Map<String, dynamic> j) => BranchPreview(
+    familyName: j['family_name'] as String,
+    personName: j['person_name'] as String,
+    birthYear: (j['birth_year'] as num?)?.toInt(),
+    peopleCount: (j['people_count'] as num?)?.toInt() ?? 0,
+    expiresAt: _date(j['expires_at']),
+  );
+
+  final String familyName;
+  final String personName;
+  final int? birthYear;
+  final int peopleCount;
+  final DateTime expiresAt;
+}
+
+enum BranchRedeemStatus {
+  joined,
+  invalid,
+  expired,
+  used,
+  revoked,
+  alreadyInTree,
+  rateLimited;
+
+  static BranchRedeemStatus parse(String? v) => switch (v) {
+    'joined' => joined,
+    'expired' => expired,
+    'used' => used,
+    'revoked' => revoked,
+    'already_in_tree' => alreadyInTree,
+    'rate_limited' => rateLimited,
+    _ => invalid,
+  };
+}
