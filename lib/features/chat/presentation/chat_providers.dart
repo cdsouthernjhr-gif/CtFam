@@ -8,6 +8,8 @@ import '../../../shared/providers/session_controller.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/offline/local_database.dart';
 import '../../../core/offline/sync_engine.dart';
+import '../../notifications/presentation/notification_providers.dart';
+import '../../notifications/push/push_service.dart';
 import '../data/chat_repository.dart';
 import '../domain/chat_logic.dart';
 import '../domain/chat_models.dart';
@@ -451,11 +453,17 @@ class ConversationController extends AsyncNotifier<ConversationState> {
   Future<void> markRead() async {
     final s = _s;
     final me = _me;
+    // The conversation is on screen: its notifications are no longer needed.
+    unawaited(ref.read(pushServiceProvider).clearConversation(conversationId));
     if (s == null || me == null || s.messages.isEmpty) return;
     final newest = s.messages.lastWhere((m) => m.sendState == SendState.sent, orElse: () => s.messages.first);
     final mine = s.receipts[me]?.lastReadAt;
     if (mine != null && !newest.createdAt.isAfter(mine)) return;
+    // Also removes this chat's notifications from the in-app list (server).
     await _repo.markRead(conversationId, upTo: newest.createdAt);
+    ref
+      ..invalidate(inboxProvider)
+      ..invalidate(unreadNotificationsProvider);
   }
 
   /// Throttled typing broadcast (at most every 2 s while typing).

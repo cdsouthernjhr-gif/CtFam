@@ -28,9 +28,10 @@ class NotificationsScreen extends ConsumerWidget {
     final repo = ref.read(notificationRepositoryProvider);
     final inbox = ref.watch(inboxProvider);
 
-    Future<void> open(AppNotification n) async {
-      if (!n.isRead) await repo.markRead([n.id]).catchError((Object _) {});
-      final route = n.route;
+    Future<void> open(NotificationEntry e) async {
+      final ids = e.unreadIds;
+      if (ids.isNotEmpty) await repo.markRead(ids).catchError((Object _) {});
+      final route = e.latest.route;
       if (route != null && context.mounted) context.go(route);
     }
 
@@ -61,29 +62,38 @@ class NotificationsScreen extends ConsumerWidget {
       body: AsyncValueView(
         value: inbox,
         onRetry: () => ref.invalidate(inboxProvider),
-        data: (list) => list.isEmpty
-            ? MessageView(icon: Icons.notifications_none, title: l10n.noNotifications)
-            : RefreshIndicator(
-                onRefresh: () async => ref.refresh(inboxProvider.future),
-                child: ListView.separated(
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (_, i) {
-                    final n = list[i];
-                    return ListTile(
-                      key: ValueKey('notif-${n.id}'),
-                      leading: Icon(
-                        notificationIcon(n.type),
-                        color: n.isRead ? null : Theme.of(context).colorScheme.secondary,
-                      ),
-                      title: Text(n.title, style: n.isRead ? null : const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text('${n.body}\n${context.formatDateTime(n.createdAt)}'),
-                      isThreeLine: true,
-                      onTap: () => open(n),
-                    );
-                  },
-                ),
-              ),
+        data: (list) {
+          final entries = groupNotifications(list);
+          return entries.isEmpty
+              ? MessageView(icon: Icons.notifications_none, title: l10n.noNotifications)
+              : RefreshIndicator(
+                  onRefresh: () async => ref.refresh(inboxProvider.future),
+                  child: ListView.separated(
+                    itemCount: entries.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (_, i) {
+                      final e = entries[i];
+                      final n = e.latest;
+                      final body = e.count > 1 ? '${l10n.notificationsChatCount(e.count)} · ${n.body}' : n.body;
+                      return ListTile(
+                        key: ValueKey('notif-${n.id}'),
+                        leading: Badge(
+                          isLabelVisible: e.count > 1,
+                          label: Text('${e.count}'),
+                          child: Icon(
+                            notificationIcon(n.type),
+                            color: e.isRead ? null : Theme.of(context).colorScheme.secondary,
+                          ),
+                        ),
+                        title: Text(n.title, style: e.isRead ? null : const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text('$body\n${context.formatDateTime(n.createdAt)}'),
+                        isThreeLine: true,
+                        onTap: () => open(e),
+                      );
+                    },
+                  ),
+                );
+        },
       ),
     );
   }

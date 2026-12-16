@@ -155,8 +155,10 @@ class PushService {
       'tasks' => pushChannels[1],
       _ => pushChannels[2],
     };
+    final tag = m.data['tag'] as String?;
     await _local.show(
-      id: id.hashCode & 0x7fffffff,
+      // One tray entry per conversation/list: same (tag, id) replaces it.
+      id: tag == null ? id.hashCode & 0x7fffffff : 0,
       title: n.title,
       body: n.body,
       payload: route,
@@ -167,11 +169,27 @@ class PushService {
           channelDescription: channel.description,
           importance: channel.importance,
           priority: channel.importance == Importance.high ? Priority.high : Priority.defaultPriority,
-          tag: m.data['tag'] as String?,
+          tag: tag,
           visibility: NotificationVisibility.private,
         ),
       ),
     );
+  }
+
+  /// Removes a conversation's notifications from the phone's notification
+  /// shade (after it has been opened and read).
+  Future<void> clearConversation(String conversationId) async {
+    if (!enabled || !_started) return;
+    final tag = 'chat:$conversationId';
+    try {
+      await _local.cancel(id: 0, tag: tag); // FCM-posted and foreground ones
+      final android = _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      for (final n in await android?.getActiveNotifications() ?? const <ActiveNotification>[]) {
+        if (n.tag == tag && n.id != null) await _local.cancel(id: n.id!, tag: tag);
+      }
+    } catch (_) {
+      // best effort
+    }
   }
 
   void _open(Object? raw) {

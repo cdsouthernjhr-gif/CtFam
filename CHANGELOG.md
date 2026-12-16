@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.1] - 2026-12-16: Chat notifications no longer pile up
+
+### Changed
+- Opening a chat removes that chat's notifications from the notification list and from the phone's
+  notification shade.
+- The notification list shows one row per chat ("3 messages") instead of one per message.
+- Notifications shown while the app is open replace each other per chat instead of stacking.
+
+### Database
+- Migration `20261216000100_chat_notifications_clear`: `mark_conversation_read` also deletes the
+  reader's notifications for that chat up to the read point (and their queued pushes).
+  pgTAP: `18_chat_notifications_clear` (7 assertions).
+
 ## [0.10.0] - 2026-12-15: Branch invitations in the family tree
 
 ### Added

@@ -1885,5 +1885,13 @@
         "type": "String"
       }
     }
+  },
+  "notificationsChatCount": "{count} mesej",
+  "@notificationsChatCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

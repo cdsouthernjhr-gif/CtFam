@@ -98,6 +98,11 @@ const appFeatureAreas = <FeatureArea>[
   FeatureArea(Icons.notifications_outlined, 'Notifikasi', 'Notifications', [
     AppFeature('0.4.0', 'Notifikasi push dan peti notifikasi dalam aplikasi', 'Push notifications and an in-app inbox'),
     AppFeature('0.4.0', 'Tetapan setiap jenis notifikasi dan waktu senyap', 'Per-type settings and quiet hours'),
+    AppFeature(
+      '0.10.1',
+      'Notifikasi chat dibuang sebaik sahaja chat dibuka dan dikumpul ikut perbualan',
+      'Chat notifications are removed once the chat is opened, and grouped per conversation',
+    ),
   ]),
   FeatureArea(Icons.event_outlined, 'Kalendar', 'Calendar', [
     AppFeature('0.5.0', 'Kalendar keluarga dengan acara berulang', 'Family calendar with recurring events'),

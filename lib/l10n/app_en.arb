@@ -757,5 +757,6 @@
   "joinBranchAction": "Create branch & link",
   "branchRedeemJoined": "Branch created and linked to the family tree",
   "branchRedeemUsed": "This code has already been used",
-  "branchRedeemAlreadyInTree": "This record is linked to another account, or you are already in this family tree"
+  "branchRedeemAlreadyInTree": "This record is linked to another account, or you are already in this family tree",
+  "notificationsChatCount": "{count, plural, =1{1 message} other{{count} messages}}"
 }

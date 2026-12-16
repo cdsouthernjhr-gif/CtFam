@@ -122,3 +122,44 @@ String? safeNotificationRoute(Object? raw) {
   }
   return null;
 }
+
+/// One row of the inbox: a single notification, or several chat
+/// notifications of the same conversation shown together.
+class NotificationEntry {
+  const NotificationEntry(this.items);
+
+  /// Newest first.
+  final List<AppNotification> items;
+
+  AppNotification get latest => items.first;
+  int get count => items.length;
+  bool get isRead => items.every((n) => n.isRead);
+  List<String> get unreadIds => [
+    for (final n in items)
+      if (!n.isRead) n.id,
+  ];
+}
+
+/// Groups chat notifications by conversation (their `tag`), keeping the
+/// newest-first order of [list]; other notifications stay one per row.
+List<NotificationEntry> groupNotifications(List<AppNotification> list) {
+  final out = <NotificationEntry>[];
+  final byTag = <String, List<AppNotification>>{};
+  for (final n in list) {
+    final tag = n.data['tag'];
+    final chat = (n.type == 'private_message' || n.type == 'group_message') && tag is String && tag.startsWith('chat:');
+    if (!chat) {
+      out.add(NotificationEntry([n]));
+      continue;
+    }
+    final group = byTag[tag];
+    if (group == null) {
+      final items = [n];
+      byTag[tag] = items;
+      out.add(NotificationEntry(items));
+    } else {
+      group.add(n);
+    }
+  }
+  return out;
+}

@@ -54,6 +54,43 @@ void main() {
     verify(() => repo.markRead()).called(1);
   });
 
+  testWidgets('chat notifications of one conversation are shown as one row', (tester) async {
+    AppNotification chat(String id, String conv, int minute) => AppNotification(
+      id: id,
+      type: 'private_message',
+      title: 'Aminah',
+      body: 'Mesej baharu daripada Aminah',
+      data: {'tag': 'chat:$conv', 'route': '/chat/$conv'},
+      createdAt: DateTime(2026, 12, 16, 9, minute),
+    );
+    when(() => repo.list(limit: any(named: 'limit'))).thenAnswer(
+      (_) async => [
+        chat('c3', 'A', 3),
+        AppNotification(
+          id: 'x',
+          type: 'announcement',
+          title: 'Kenduri',
+          body: 'Ahad',
+          createdAt: DateTime(2026, 12, 16, 9, 2),
+        ),
+        chat('c2', 'A', 1),
+        chat('c1', 'A', 0),
+        chat('d1', 'B', 0),
+      ],
+    );
+    when(() => repo.unreadCount()).thenAnswer((_) async => 5);
+    await pumpLocalized(
+      tester,
+      const NotificationsScreen(),
+      overrides: [notificationRepositoryProvider.overrideWithValue(repo)],
+    );
+    expect(find.byKey(const ValueKey('notif-c3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('notif-c2')), findsNothing, reason: 'grouped under the newest');
+    expect(find.textContaining('3 mesej'), findsOneWidget);
+    expect(find.byKey(const ValueKey('notif-d1')), findsOneWidget, reason: 'another conversation is its own row');
+    expect(find.text('Kenduri'), findsOneWidget);
+  });
+
   testWidgets('settings: privacy default off, toggling preview saves it, push banner when not configured', (
     tester,
   ) async {
