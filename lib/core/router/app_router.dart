@@ -28,6 +28,7 @@ import '../../features/notifications/presentation/notification_settings_screen.d
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/invitation/presentation/invitations_screen.dart';
 import '../../features/invitation/presentation/join_family_screen.dart';
+import '../../features/settings/presentation/profile_details_screen.dart';
 import '../../features/settings/presentation/profile_screen.dart';
 import '../../features/sync/presentation/sync_widgets.dart';
 import '../../features/todo/presentation/todo_activity_screen.dart';
@@ -130,6 +131,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'password', builder: (_, _) => const ResetPasswordScreen()),
           GoRoute(path: 'notifications', builder: (_, _) => const NotificationSettingsScreen()),
           GoRoute(path: 'about', builder: (_, _) => const AboutScreen()),
+          GoRoute(path: 'details', builder: (_, _) => const ProfileDetailsScreen()),
         ],
       ),
       GoRoute(path: Routes.familySettings, builder: (_, _) => const FamilySettingsScreen()),

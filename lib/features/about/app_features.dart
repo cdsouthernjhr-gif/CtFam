@@ -52,6 +52,29 @@ const appFeatureAreas = <FeatureArea>[
       'Security review: each family\'s data is isolated and protected',
     ),
   ]),
+  FeatureArea(Icons.account_circle_outlined, 'Profil', 'Profile', [
+    AppFeature(
+      '0.10.4',
+      'Gambar sampul dan tema profil (Songket, Batik, Bunga, Langit Senja, Pantai…)',
+      'Cover photo and profile themes (Songket, Batik, Flowers, Sunset Sky, Beach…)',
+    ),
+    AppFeature('0.10.4', 'Status ringkas dengan emoji untuk keluarga', 'A short status with emoji for the family'),
+    AppFeature(
+      '0.10.4',
+      'Tarikh lahir (dari salasilah), bandar/negeri, pekerjaan/sekolah, maklumat kecemasan',
+      'Birth date (from the family tree), city/state, job/school, emergency info',
+    ),
+    AppFeature(
+      '0.10.4',
+      'Privasi setiap maklumat: semua keluarga, pentadbir sahaja atau saya sahaja',
+      'Privacy per detail: all family, admins only or only me',
+    ),
+    AppFeature(
+      '0.10.4',
+      'Ringkasan profil: keluarga, tugasan siap, guna sejak',
+      'Profile summary: families, tasks done, using since',
+    ),
+  ]),
   FeatureArea(Icons.family_restroom, 'Keluarga', 'Family', [
     AppFeature(
       '0.1.0',

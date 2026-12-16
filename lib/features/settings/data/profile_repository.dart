@@ -8,6 +8,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/offline/offline_store.dart';
 import '../../../shared/providers/supabase_providers.dart';
 import '../../family/domain/family_models.dart';
+import '../domain/profile_details.dart';
 
 final profileRepositoryProvider = Provider<ProfileRepository>(
   (ref) => ProfileRepository(ref.watch(supabaseClientProvider), offline: ref.watch(offlineStoreProvider)),
@@ -75,6 +76,49 @@ class ProfileRepository {
       await bucket.remove([previousPath]);
     }
     return path;
+  });
+
+  /// Status shown to the family ("🚗 Dalam perjalanan"); empty clears it.
+  Future<void> setStatus({String? emoji, String? text}) => _guard(() async {
+    String? t(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
+    await _client.from('profiles').update({'status_emoji': t(emoji), 'status_text': t(text)}).eq('id', _uid);
+  });
+
+  Future<void> setProfileTheme(String theme) =>
+      _guard(() => _client.from('profiles').update({'profile_theme': theme}).eq('id', _uid));
+
+  /// Cover photo in `avatars/{uid}/cover-…` (null removes it).
+  Future<void> setCover(Uint8List? bytes, String? contentType, {String? previousPath}) => _guard(() async {
+    final bucket = _client.storage.from('avatars');
+    String? path;
+    if (bytes != null) {
+      if (contentType == null || !allowedImageTypes.contains(contentType)) {
+        throw const AppFailure(FailureKind.storageRejected, 'type');
+      }
+      if (bytes.lengthInBytes > maxImageBytes) throw const AppFailure(FailureKind.storageRejected, 'size');
+      path = '$_uid/cover-${_uuid.v4()}.${contentType.split('/').last.replaceAll('jpeg', 'jpg')}';
+      await bucket.uploadBinary(path, bytes, fileOptions: FileOptions(contentType: contentType));
+    }
+    await _client.from('profiles').update({'cover_path': path}).eq('id', _uid);
+    if (previousPath != null && previousPath.startsWith('$_uid/')) {
+      try {
+        await bucket.remove([previousPath]);
+      } catch (_) {}
+    }
+  });
+
+  /// My private details (empty when never saved).
+  Future<ProfileDetails> details() => _guard(() async {
+    final row = await _client.from('profile_details').select().eq('user_id', _uid).maybeSingle();
+    return row == null ? const ProfileDetails() : ProfileDetails.fromJson(row);
+  });
+
+  Future<void> saveDetails(ProfileDetails d) => _guard(() => _client.from('profile_details').upsert(d.toRow(_uid)));
+
+  /// What I may see of [userId]'s profile (filtered by their privacy).
+  Future<ProfileCard> card(String userId) => _guard(() async {
+    final j = await _client.rpc<Map<String, dynamic>>('profile_card', params: {'p_user_id': userId});
+    return ProfileCard.fromJson(j);
   });
 
   /// Short-lived signed URL (1 hour). Storage only signs objects the caller

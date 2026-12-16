@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.10.4] - 2026-12-16: Richer profiles and profile themes
+
+### Added
+- Profile header with a **cover photo** or a **profile theme** pattern drawn by the app: Songket, Batik,
+  Flowers, Sunset Sky, Beach, Emerald, Violet, Ocean (or Basic). Shown on your profile, on members'
+  profiles, as a ring around avatars in the member list, and on the back of the 3D family-tree card.
+- **Status** with emoji (presets such as 🏠 At home, 🚗 Travelling, 🕌 At the mosque, or your own text),
+  shown under the name and in the member list.
+- **Personal details & privacy**: birth date (falls back to your family-tree record), city/state
+  (Malaysian states), job/school, emergency info (blood type, allergies, emergency contact). Each group
+  has its own privacy: all family, admins only, or only me (defaults: family, emergency = admins).
+- **Profile summary**: families, tasks done, using since.
+- Members' profiles (tap a member) show their banner, status, summary and the details they allow.
+
+### Database
+- Migration `20261216000300_profile_extensions`: `profiles.cover_path`, `status_emoji`, `status_text`,
+  `profile_theme`; private table `profile_details` (owner-only RLS); RPC `profile_card` returns only what
+  the viewer may see. pgTAP: `20_profiles` (25 assertions).
+
 ## [0.10.3] - 2026-12-16: Colour themes
 
 ### Added

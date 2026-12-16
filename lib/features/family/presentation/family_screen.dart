@@ -6,11 +6,13 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/profile_banner.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/providers/session_controller.dart';
 import '../../notifications/presentation/notification_settings_screen.dart';
+import '../../settings/presentation/profile_extras.dart';
 import '../data/family_repository.dart';
 import '../domain/family_models.dart';
 import '../domain/family_permissions.dart';
@@ -213,11 +215,26 @@ class _MemberTile extends StatelessWidget {
     final suspended = member.status == MemberStatus.suspended;
     return ListTile(
       onTap: onTap,
-      leading: StorageAvatar(initials: member.profile?.initials ?? '?', path: member.profile?.avatarPath),
+      leading: Container(
+        padding: const EdgeInsets.all(2.5),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          // A ring in the colours of the member's profile theme.
+          gradient: SweepGradient(
+            colors: [
+              ...profileThemeColors(ProfileTheme.parse(member.profile?.profileTheme), Theme.of(context).colorScheme),
+              profileThemeColors(ProfileTheme.parse(member.profile?.profileTheme), Theme.of(context).colorScheme).first,
+            ],
+          ),
+        ),
+        child: StorageAvatar(initials: member.profile?.initials ?? '?', path: member.profile?.avatarPath),
+      ),
       title: Text(isMe ? '${member.displayName} (${l10n.you})' : member.displayName),
       subtitle: suspended
           ? Text(l10n.statusSuspended, style: TextStyle(color: Theme.of(context).colorScheme.error))
-          : null,
+          : (member.profile?.status == null
+                ? null
+                : Text(member.profile!.status!, maxLines: 1, overflow: TextOverflow.ellipsis)),
       trailing: RoleChip(role: member.role),
     );
   }
@@ -241,7 +258,20 @@ class _PendingTile extends ConsumerWidget {
     }
 
     return ListTile(
-      leading: StorageAvatar(initials: member.profile?.initials ?? '?', path: member.profile?.avatarPath),
+      leading: Container(
+        padding: const EdgeInsets.all(2.5),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          // A ring in the colours of the member's profile theme.
+          gradient: SweepGradient(
+            colors: [
+              ...profileThemeColors(ProfileTheme.parse(member.profile?.profileTheme), Theme.of(context).colorScheme),
+              profileThemeColors(ProfileTheme.parse(member.profile?.profileTheme), Theme.of(context).colorScheme).first,
+            ],
+          ),
+        ),
+        child: StorageAvatar(initials: member.profile?.initials ?? '?', path: member.profile?.avatarPath),
+      ),
       title: Text(member.displayName),
       subtitle: Text(l10n.statusPending),
       trailing: Wrap(
@@ -286,19 +316,30 @@ class MemberSheet extends ConsumerWidget {
     }
 
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: StorageAvatar(initials: profile?.initials ?? '?', path: profile?.avatarPath, radius: 40),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(name, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.xs),
-            Center(child: RoleChip(role: member.role)),
+            if (profile != null)
+              ProfileHeader(
+                profile: profile,
+                trailing: RoleChip(role: member.role),
+              )
+            else
+              Center(child: StorageAvatar(initials: '?', radius: 40)),
+            if (profile == null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(name, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.xs),
+              Center(child: RoleChip(role: member.role)),
+            ],
+            if (ref.watch(profileCardProvider(member.userId)).value case final card?) ...[
+              const SizedBox(height: AppSpacing.sm),
+              ProfileSummary(card: card),
+              ProfileCardDetails(card: card),
+            ],
             if (profile?.bio != null) ...[
               const SizedBox(height: AppSpacing.md),
               Text(profile!.bio!, textAlign: TextAlign.center),

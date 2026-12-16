@@ -11,13 +11,13 @@ import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/state_views.dart';
-import '../../../core/widgets/user_avatar.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../../family/domain/family_models.dart';
 import '../../family/presentation/family_providers.dart';
 import '../data/profile_repository.dart';
 import 'app_settings.dart';
 import 'palette_picker.dart';
+import 'profile_extras.dart';
 
 final _packageInfoProvider = FutureProvider<PackageInfo>((ref) => PackageInfo.fromPlatform());
 
@@ -130,16 +130,41 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           if (_busy) const LinearProgressIndicator(),
-          Center(
-            child: StorageAvatar(initials: p.initials, path: p.avatarPath, radius: 44),
-          ),
-          Center(
-            child: TextButton.icon(
-              onPressed: _changePhoto,
-              icon: const Icon(Icons.photo_camera_outlined),
-              label: Text(l10n.changePhoto),
+          ProfileHeader(
+            profile: p,
+            onAvatarTap: _changePhoto,
+            onBannerTap: () => showAppearanceSheet(context, ref, p),
+            trailing: IconButton.filledTonal(
+              key: const Key('profile.appearance'),
+              tooltip: l10n.profileAppearance,
+              icon: const Icon(Icons.palette_outlined),
+              onPressed: () => showAppearanceSheet(context, ref, p),
             ),
           ),
+          Wrap(
+            spacing: AppSpacing.sm,
+            children: [
+              TextButton.icon(
+                onPressed: _changePhoto,
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: Text(l10n.changePhoto),
+              ),
+              TextButton.icon(
+                key: const Key('profile.editStatus'),
+                onPressed: () => showStatusSheet(context, ref, p),
+                icon: const Icon(Icons.emoji_emotions_outlined),
+                label: Text(p.status == null ? l10n.profileStatusSet : l10n.profileStatusEdit),
+              ),
+            ],
+          ),
+          if (ref.watch(profileCardProvider(p.id)).value case final card?) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: ProfileSummary(card: card),
+            ),
+          ],
+          const ProfileDetailsTile(),
+          const SizedBox(height: AppSpacing.sm),
           Form(
             key: _form,
             child: Column(

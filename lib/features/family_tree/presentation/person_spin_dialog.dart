@@ -7,7 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/l10n_ext.dart';
+import '../../../core/widgets/profile_banner.dart';
 import '../../../core/widgets/user_avatar.dart';
+import '../../family/domain/family_models.dart';
+import '../../family/presentation/family_providers.dart';
 import '../../../shared/providers/session_controller.dart';
 import '../data/tree_repository.dart';
 import '../domain/tree_models.dart';
@@ -75,6 +78,16 @@ class _PersonSpinDialogState extends ConsumerState<PersonSpinDialog> with Single
     if (mounted && _stopped) _spin.value = 0;
   }
 
+  /// Profile theme of the account linked to this person, if any.
+  ProfileTheme? _memberTheme() {
+    final uid = widget.person.userId;
+    final familyId = ref.read(activeFamilyIdProvider);
+    if (uid == null || familyId == null) return null;
+    final members = ref.read(familyMembersProvider(familyId)).value ?? const <FamilyMember>[];
+    final t = members.where((m) => m.userId == uid).firstOrNull?.profile?.profileTheme;
+    return t == null || t == 'none' ? null : ProfileTheme.parse(t);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -119,7 +132,7 @@ class _PersonSpinDialogState extends ConsumerState<PersonSpinDialog> with Single
                           ? Transform(
                               alignment: Alignment.center,
                               transform: Matrix4.rotationY(math.pi), // keep the back readable
-                              child: _Back(person: widget.person, width: cardW),
+                              child: _Back(person: widget.person, width: cardW, theme: _memberTheme()),
                             )
                           : _Front(person: widget.person, width: cardW),
                     );
@@ -192,10 +205,13 @@ class _Front extends StatelessWidget {
 }
 
 class _Back extends StatelessWidget {
-  const _Back({required this.person, required this.width});
+  const _Back({required this.person, required this.width, this.theme});
 
   final TreePerson person;
   final double width;
+
+  /// The member's profile theme as the card's back, when they chose one.
+  final ProfileTheme? theme;
 
   @override
   Widget build(BuildContext context) {
@@ -216,19 +232,28 @@ class _Back extends StatelessWidget {
           colors: [accent.shade700, accent.shade900],
         ),
       ),
+      foregroundDecoration: null,
+      clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          const Icon(Icons.account_tree, color: Colors.white70, size: 32),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            person.fullName,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+          if (theme != null) Positioned.fill(child: ProfilePattern(theme: theme!)),
+          if (theme != null) Positioned.fill(child: ColoredBox(color: Colors.black.withValues(alpha: 0.35))),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.account_tree, color: Colors.white70, size: 32),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                person.fullName,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 4),
+              Text(years, style: const TextStyle(color: Colors.white70)),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(years, style: const TextStyle(color: Colors.white70)),
         ],
       ),
     );

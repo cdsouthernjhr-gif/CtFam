@@ -41,6 +41,10 @@ class Profile {
     this.bio,
     this.locale = 'ms',
     this.lastSeenAt,
+    this.coverPath,
+    this.statusEmoji,
+    this.statusText,
+    this.profileTheme = 'none',
   });
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
@@ -51,6 +55,10 @@ class Profile {
     bio: json['bio'] as String?,
     locale: (json['locale'] as String?) ?? 'ms',
     lastSeenAt: _date(json['last_seen_at']),
+    coverPath: json['cover_path'] as String?,
+    statusEmoji: json['status_emoji'] as String?,
+    statusText: json['status_text'] as String?,
+    profileTheme: (json['profile_theme'] as String?) ?? 'none',
   );
 
   final String id;
@@ -60,6 +68,18 @@ class Profile {
   final String? bio;
   final String locale;
   final DateTime? lastSeenAt;
+  final String? coverPath;
+  final String? statusEmoji;
+  final String? statusText;
+
+  /// Background pattern key (see ProfileTheme).
+  final String profileTheme;
+
+  /// "🚗 Dalam perjalanan", or null.
+  String? get status {
+    final parts = [?statusEmoji, ?statusText].where((s) => s.trim().isNotEmpty).toList();
+    return parts.isEmpty ? null : parts.join(' ');
+  }
 
   String get initials {
     final parts = displayName.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -135,7 +155,8 @@ class FamilyMember {
   /// Columns + embedded profile used by every member query.
   static const select =
       'id, family_id, user_id, role, status, nickname, joined_at, '
-      'profiles(id, display_name, avatar_path, phone, bio, locale, last_seen_at)';
+      'profiles(id, display_name, avatar_path, phone, bio, locale, last_seen_at, cover_path, status_emoji, status_text, '
+      'profile_theme)';
 
   final String id;
   final String familyId;
