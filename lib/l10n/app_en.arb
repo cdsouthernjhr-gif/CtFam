@@ -788,5 +788,16 @@
   "chatMediaFreed": "{size} freed",
   "chatEmoji": "Emoji",
   "chatEmojiSearch": "Search emoji",
-  "groupPhoto": "Group photo"
+  "groupPhoto": "Group photo",
+  "paletteTitle": "Colour theme",
+  "paletteHint": "App colours on this phone. Light/Dark still follows the Theme setting.",
+  "paletteNavy": "Night Blue",
+  "paletteEmerald": "Emerald",
+  "paletteLavender": "Lavender",
+  "paletteBlossom": "Blossom Pink",
+  "paletteSunset": "Sunset Orange",
+  "paletteCoffee": "Coffee Brown",
+  "paletteOcean": "Ocean Teal",
+  "paletteWallpaper": "From wallpaper",
+  "paletteWallpaperHint": "Colours come from your wallpaper (Android 12 and later). Older phones use Night Blue."
 }

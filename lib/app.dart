@@ -1,3 +1,4 @@
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,16 +26,19 @@ class FamilySyncApp extends ConsumerWidget {
     final status = ref.watch(sessionControllerProvider.select((s) => s.status));
     ref.watch(offlineLifecycleProvider);
     if (status == SessionStatus.ready) Future.microtask(push.start);
-    return MaterialApp.router(
-      onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appName,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ref.watch(themeModeProvider),
-      locale: ref.watch(localeProvider),
-      supportedLocales: supportedLocales,
-      localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
-      routerConfig: router,
+    final palette = ref.watch(appPaletteProvider);
+    return DynamicColorBuilder(
+      builder: (lightDynamic, darkDynamic) => MaterialApp.router(
+        onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appName,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(palette: palette, dynamicScheme: lightDynamic),
+        darkTheme: AppTheme.dark(palette: palette, dynamicScheme: darkDynamic),
+        themeMode: ref.watch(themeModeProvider),
+        locale: ref.watch(localeProvider),
+        supportedLocales: supportedLocales,
+        localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        routerConfig: router,
+      ),
     );
   }
 }

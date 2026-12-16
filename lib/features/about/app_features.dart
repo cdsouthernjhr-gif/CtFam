@@ -220,6 +220,11 @@ const appFeatureAreas = <FeatureArea>[
       'Menu Tentang: versi dan senarai semua fungsi',
       'About menu: version and a list of all features',
     ),
+    AppFeature(
+      '0.10.3',
+      '8 tema warna aplikasi, termasuk "Ikut wallpaper"',
+      '8 app colour themes, including "From wallpaper"',
+    ),
   ]),
 ];
 

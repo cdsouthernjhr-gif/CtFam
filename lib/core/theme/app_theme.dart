@@ -1,4 +1,9 @@
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'app_palette.dart';
+
+export 'app_palette.dart';
 
 /// FamilySync design tokens: navy, white, soft green, neutral grey.
 abstract final class AppColors {
@@ -17,21 +22,36 @@ abstract final class AppSpacing {
 }
 
 abstract final class AppTheme {
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+  /// [dynamicScheme]: colours from the wallpaper (only used with
+  /// [AppPalette.wallpaper]).
+  static ThemeData light({AppPalette palette = AppPalette.navy, ColorScheme? dynamicScheme}) =>
+      _build(Brightness.light, palette, dynamicScheme);
+  static ThemeData dark({AppPalette palette = AppPalette.navy, ColorScheme? dynamicScheme}) =>
+      _build(Brightness.dark, palette, dynamicScheme);
 
-  static ThemeData _build(Brightness brightness) {
+  static ColorScheme schemeFor(AppPalette palette, Brightness brightness, {ColorScheme? dynamicScheme}) {
     final isDark = brightness == Brightness.dark;
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: AppColors.navy,
-          brightness: brightness,
-          secondary: AppColors.softGreen,
-          onSecondary: Colors.white,
-        ).copyWith(
-          primary: isDark ? const Color(0xFFAFC6FF) : AppColors.navy,
-          surface: isDark ? const Color(0xFF11151C) : Colors.white,
-        );
+    if (palette == AppPalette.wallpaper && dynamicScheme != null) {
+      return dynamicScheme.harmonized().copyWith(surface: isDark ? const Color(0xFF11151C) : Colors.white);
+    }
+    final p = palette == AppPalette.wallpaper ? AppPalette.navy : palette;
+    final base = ColorScheme.fromSeed(seedColor: p.seed, brightness: brightness);
+    final accent = ColorScheme.fromSeed(seedColor: p.accent, brightness: brightness);
+    return base.copyWith(
+      // The original navy look keeps its exact brand colours.
+      primary: p == AppPalette.navy ? (isDark ? const Color(0xFFAFC6FF) : AppColors.navy) : (isDark ? null : p.seed),
+      onPrimary: isDark ? null : Colors.white,
+      secondary: isDark ? accent.primary : p.accent,
+      onSecondary: isDark ? accent.onPrimary : Colors.white,
+      secondaryContainer: accent.primaryContainer,
+      onSecondaryContainer: accent.onPrimaryContainer,
+      surface: isDark ? const Color(0xFF11151C) : Colors.white,
+    );
+  }
+
+  static ThemeData _build(Brightness brightness, AppPalette palette, ColorScheme? dynamicScheme) {
+    final isDark = brightness == Brightness.dark;
+    final scheme = schemeFor(palette, brightness, dynamicScheme: dynamicScheme);
 
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
 
@@ -39,10 +59,14 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       brightness: brightness,
-      scaffoldBackgroundColor: isDark ? const Color(0xFF0B0E13) : AppColors.surfaceLight,
+      scaffoldBackgroundColor: isDark
+          ? const Color(0xFF0B0E13)
+          : Color.alphaBlend(scheme.primary.withValues(alpha: 0.03), AppColors.surfaceLight),
       appBarTheme: AppBarTheme(
         centerTitle: false,
-        backgroundColor: isDark ? const Color(0xFF0B0E13) : AppColors.surfaceLight,
+        backgroundColor: isDark
+            ? const Color(0xFF0B0E13)
+            : Color.alphaBlend(scheme.primary.withValues(alpha: 0.03), AppColors.surfaceLight),
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 1,

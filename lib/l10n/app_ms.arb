@@ -1975,5 +1975,16 @@
         "type": "String"
       }
     }
-  }
+  },
+  "paletteTitle": "Tema warna",
+  "paletteHint": "Warna aplikasi untuk telefon ini. Cerah/Gelap kekal mengikut tetapan Tema.",
+  "paletteNavy": "Biru Malam",
+  "paletteEmerald": "Hijau Zamrud",
+  "paletteLavender": "Ungu Lavender",
+  "paletteBlossom": "Merah Jambu Bunga",
+  "paletteSunset": "Oren Senja",
+  "paletteCoffee": "Coklat Kopi",
+  "paletteOcean": "Biru Laut",
+  "paletteWallpaper": "Ikut wallpaper",
+  "paletteWallpaperHint": "Warna diambil daripada wallpaper telefon (Android 12 ke atas). Telefon lebih lama menggunakan Biru Malam."
 }

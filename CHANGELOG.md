@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.3] - 2026-12-16: Colour themes
+
+### Added
+- **Profile → Colour theme**: Night Blue (original), Emerald, Lavender, Blossom Pink, Sunset Orange, Coffee
+  Brown, Ocean Teal, and From wallpaper (Android 12+, falls back to Night Blue). Light/Dark/System still
+  applies on top. The choice is kept on the phone and applies before signing in too. Every theme is
+  checked for readable button text (contrast at least 4.5:1) in light and dark.
+
 ## [0.10.2] - 2026-12-16: Videos, GIFs, emoji, deleting chats and media, group photos
 
 ### Added

@@ -17,6 +17,7 @@ import '../../family/domain/family_models.dart';
 import '../../family/presentation/family_providers.dart';
 import '../data/profile_repository.dart';
 import 'app_settings.dart';
+import 'palette_picker.dart';
 
 final _packageInfoProvider = FutureProvider<PackageInfo>((ref) => PackageInfo.fromPlatform());
 
@@ -208,6 +209,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
               },
             ),
           ),
+          const PaletteTile(),
           const Divider(height: AppSpacing.xl),
           ListTile(
             leading: const Icon(Icons.notifications_outlined),
