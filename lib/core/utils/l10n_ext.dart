@@ -44,6 +44,9 @@ extension AppLocalizationsX on AppLocalizations {
     FailureKind.server => errorServer,
     FailureKind.emailDelivery => errorEmailDelivery,
     FailureKind.conflict => errorConflict,
+    FailureKind.alreadyLinked => errorAlreadyLinked,
+    FailureKind.notFamilyMember => errorNotFamilyMember,
+    FailureKind.notSamePerson => errorNotSamePerson,
     FailureKind.unknown => errorGeneric,
   };
 

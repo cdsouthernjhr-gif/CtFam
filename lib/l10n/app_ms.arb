@@ -2039,5 +2039,101 @@
   "profileNotSet": "Tidak ditetapkan",
   "profileDetailsTitle": "Maklumat peribadi & privasi",
   "profileDetailsHint": "Tarikh lahir, bandar, pekerjaan, kecemasan",
-  "profileDetailsIntro": "Pilih siapa boleh melihat setiap bahagian. \"Pentadbir sahaja\" bermaksud pemilik dan pentadbir keluarga yang anda sertai."
+  "profileDetailsIntro": "Pilih siapa boleh melihat setiap bahagian. \"Pentadbir sahaja\" bermaksud pemilik dan pentadbir keluarga yang anda sertai.",
+  "claimTitle": "Adakah anda sudah ada dalam salasilah?",
+  "claimBody": "Pentadbir mungkin sudah menambah anda. Pilih rekod anda supaya tiada rekod berganda; pentadbir akan mengesahkannya.",
+  "claimSearch": "Cari nama",
+  "claimNone": "Tiada rekod tanpa akaun yang sepadan.",
+  "claimChildOf": "anak {parents}",
+  "claimThisIsMe": "Ini saya",
+  "claimCreateNew": "Saya tiada dalam senarai, cipta rekod baharu",
+  "claimCreateNewHint": "Cipta rekod baharu hanya jika anda pasti belum ada dalam salasilah.",
+  "claimSent": "Permintaan dihantar. Pentadbir akan memautkan akaun anda ke {name}.",
+  "claimLinked": "Akaun anda dipautkan ke {name}.",
+  "claimWaiting": "Permintaan anda untuk dipautkan ke rekod {name} sedang menunggu pengesahan pentadbir.",
+  "claimReview": "{who} kata: \"Ini saya\" → {person}",
+  "claimReviewHint": "Luluskan untuk memautkan akaunnya ke rekod ini.",
+  "errorAlreadyLinked": "Akaun ini sudah dipautkan ke rekod lain dalam keluarga ini.",
+  "errorNotFamilyMember": "Akaun ini bukan ahli keluarga yang memiliki rekod ini.",
+  "errorNotSamePerson": "Rekod ini tidak boleh digabung: jantina atau tarikh lahir berbeza.",
+  "linkPickerHint": "Ahli keluarga \"{family}\" (keluarga yang memiliki rekod ini).",
+  "linkAlreadyTo": "Sudah dipautkan: {name}",
+  "linkConflictTitle": "Akaun sudah ada rekod",
+  "linkConflictMergeBody": "Akaun ini sudah dipautkan ke rekod \"{other}\", yang nampaknya orang yang sama (jantina dan tarikh lahir sama). Gabungkan \"{other}\" ke dalam \"{current}\"? Rekod ini dikekalkan bersama hubungannya, dan pendua dibuang.",
+  "linkConflictMoveBody": "Akaun ini sudah dipautkan ke rekod \"{other}\". Pindahkan pautan ke \"{current}\"? Rekod \"{other}\" kekal tetapi tanpa akaun.",
+  "linkConflictMerge": "Gabungkan",
+  "linkConflictMove": "Pindahkan pautan",
+  "linkDone": "Akaun dipautkan",
+  "@claimChildOf": {
+    "placeholders": {
+      "parents": {
+        "type": "String"
+      }
+    }
+  },
+  "@claimSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@claimLinked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@claimWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@claimReview": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "person": {
+        "type": "String"
+      }
+    }
+  },
+  "@linkPickerHint": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "@linkAlreadyTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@linkConflictMergeBody": {
+    "placeholders": {
+      "other": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "@linkConflictMoveBody": {
+    "placeholders": {
+      "other": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  }
 }

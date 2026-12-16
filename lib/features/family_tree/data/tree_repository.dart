@@ -167,6 +167,23 @@ class TreeRepository {
 
   Future<void> deleteRelation(String id) => _guard(() => _client.rpc<void>('delete_relation', params: {'p_id': id}));
 
+  // ---------------------------------------------------------------- claims
+  /// "This is me": ask to be linked to [personId] (admins are linked at once).
+  Future<PersonClaim> claimPerson(String personId) => _guard(() async {
+    final row = await _client.rpc<Map<String, dynamic>>('claim_person', params: {'p_person_id': personId});
+    return PersonClaim.fromJson(row);
+  });
+
+  Future<void> reviewClaim(String claimId, {required bool approve}) => _guard(
+    () => _client.rpc<Map<String, dynamic>>('review_person_claim', params: {'p_id': claimId, 'p_approve': approve}),
+  );
+
+  /// Pending claims I can see: my own, and those of families I administer.
+  Future<List<PersonClaim>> pendingClaims() => _guard(() async {
+    final rows = await _client.from('person_claims').select(PersonClaim.select).eq('status', 'pending');
+    return rows.map(PersonClaim.fromJson).toList();
+  });
+
   // ---------------------------------------------------------------- branches
   /// Single-use code inviting [personId] to start a branch family.
   Future<({String code, DateTime expiresAt})> createBranchInvitation(String personId) => _guard(() async {

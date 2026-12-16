@@ -301,4 +301,97 @@ void main() {
     expect(find.byKey(const Key('tree.branchInvite')), findsOneWidget, reason: 'admin of the record\'s family');
     expect(find.byKey(const Key('tree.branchHandover')), findsOneWidget);
   });
+
+  testWidgets('"Add me": shows likely existing records first; "This is me" sends a claim', (tester) async {
+    when(() => repo.pendingClaims()).thenAnswer((_) async => const []);
+    when(() => profile.me()).thenAnswer((_) async => const Profile(id: 'u9', displayName: 'Faris Hasan'));
+    when(() => repo.claimPerson('faris')).thenAnswer(
+      (_) async => const PersonClaim(id: 'c1', personId: 'faris', familyId: 'F1', userId: 'u9', status: 'pending'),
+    );
+    await pumpLocalized(tester, const FamilyTreeScreen(), overrides: overrides(FamilyRole.member, user: 'u9'));
+    await tester.tap(find.byKey(const Key('tree.addMe')));
+    await tester.pumpAndSettle();
+    expect(find.text('Adakah anda sudah ada dalam salasilah?'), findsOneWidget);
+    final first = tester.getTopLeft(find.byKey(const ValueKey('claim-faris')));
+    final other = tester.getTopLeft(find.byKey(const ValueKey('claim-ayah')));
+    expect(first.dy < other.dy, isTrue, reason: 'the record named like me comes first');
+    expect(find.byKey(const ValueKey('claim-saya')), findsNothing, reason: 'records with an account are not offered');
+    await tester.tap(find.descendant(of: find.byKey(const ValueKey('claim-faris')), matching: find.text('Ini saya')));
+    await tester.pumpAndSettle();
+    verify(() => repo.claimPerson('faris')).called(1);
+    expect(find.textContaining('Permintaan dihantar'), findsOneWidget);
+  });
+
+  testWidgets('admins see "This is me" requests to approve', (tester) async {
+    when(() => repo.pendingClaims()).thenAnswer(
+      (_) async => const [
+        PersonClaim(id: 'c1', personId: 'faris', familyId: 'F1', userId: 'u9', status: 'pending', claimerName: 'Faris'),
+      ],
+    );
+    when(() => repo.reviewClaim('c1', approve: true)).thenAnswer((_) async {});
+    await pumpLocalized(tester, const FamilyTreeScreen(), overrides: overrides(FamilyRole.owner));
+    await tester.tap(find.byTooltip('Cadangan menunggu pengesahan'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('claim-review-c1')), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('claim-review-c1')),
+        matching: find.byIcon(Icons.check_circle_outline),
+      ),
+    );
+    await tester.pumpAndSettle();
+    verify(() => repo.reviewClaim('c1', approve: true)).called(1);
+  });
+
+  testWidgets('linking an account that already has its own duplicate record offers a merge', (tester) async {
+    when(() => repo.pendingClaims()).thenAnswer((_) async => const []);
+    when(() => repo.load('F1')).thenAnswer(
+      (_) async => TreeData(
+        persons: [
+          TreePerson(
+            id: 'orig',
+            familyId: 'F1',
+            fullName: 'Ahmad Danish B Nordin',
+            gender: Gender.male,
+            birthDate: DateTime(1999, 4, 17),
+          ),
+          TreePerson(
+            id: 'dup',
+            familyId: 'F1',
+            fullName: 'Ahmad Danish Bin Nordin',
+            gender: Gender.male,
+            birthDate: DateTime(1999, 4, 17),
+            userId: 'u5',
+          ),
+        ],
+        relations: const [],
+      ),
+    );
+    when(() => family.members('F1')).thenAnswer(
+      (_) async => const [
+        FamilyMember(
+          id: 'm5',
+          familyId: 'F1',
+          userId: 'u5',
+          role: FamilyRole.member,
+          status: MemberStatus.active,
+          profile: Profile(id: 'u5', displayName: 'Danish'),
+        ),
+      ],
+    );
+    when(() => repo.mergePersons(keepId: 'orig', removeId: 'dup')).thenAnswer((_) async => 'merged');
+    await pumpLocalized(tester, const PersonScreen(personId: 'orig'), overrides: overrides(FamilyRole.owner));
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pautkan kepada akaun ahli').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Sudah dipautkan: Ahmad Danish Bin Nordin'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('link-u5')));
+    await tester.pumpAndSettle();
+    expect(find.text('Akaun sudah ada rekod'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('link.resolve')));
+    await tester.pumpAndSettle();
+    verify(() => repo.mergePersons(keepId: 'orig', removeId: 'dup')).called(1);
+    verifyNever(() => repo.linkAccount(any(), any()));
+  });
 }

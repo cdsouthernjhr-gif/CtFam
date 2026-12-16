@@ -45,3 +45,9 @@ final mergeSuggestionsProvider = FutureProvider.autoDispose.family<List<MergeSug
   ref.watch(treeTickProvider(familyId));
   return ref.watch(treeRepositoryProvider).mergeSuggestions(familyId);
 });
+
+/// Pending "This is me" claims (mine, and those I can approve).
+final pendingClaimsProvider = FutureProvider.autoDispose.family<List<PersonClaim>, String>((ref, familyId) {
+  ref.watch(treeTickProvider(familyId));
+  return ref.watch(treeRepositoryProvider).pendingClaims();
+});

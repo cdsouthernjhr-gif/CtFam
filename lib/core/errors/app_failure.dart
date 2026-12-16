@@ -22,6 +22,9 @@ enum FailureKind {
   server,
   emailDelivery,
   conflict,
+  alreadyLinked,
+  notFamilyMember,
+  notSamePerson,
   unknown,
 }
 
@@ -116,6 +119,9 @@ class AppFailure implements Exception {
     'confirmation_mismatch' => FailureKind.confirmationMismatch,
     'owner_must_transfer' => FailureKind.ownerMustTransfer,
     'member_not_found' => FailureKind.notFound,
+    'already_linked' => FailureKind.alreadyLinked,
+    'not_family_member' => FailureKind.notFamilyMember,
+    'not_same_person' => FailureKind.notSamePerson,
     'not_authenticated' => FailureKind.forbidden,
     'invalid_input' ||
     'invalid_max_uses' ||

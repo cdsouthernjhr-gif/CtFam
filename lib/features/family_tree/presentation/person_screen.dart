@@ -103,20 +103,83 @@ class PersonScreen extends ConsumerWidget {
     try {
       switch (action) {
         case 'link':
-          final members = await ref.read(familyMembersProvider(familyId).future);
+          // The account must belong to the record's own family (not just the active one).
+          final members = await ref.read(familyMembersProvider(p.familyId).future);
+          final tree = ref.read(treeDataProvider(familyId)).value;
           if (!context.mounted) return;
+          TreePerson? linkedRecord(String uid) => tree?.persons.values
+              .where((x) => x.userId == uid && x.familyId == p.familyId && x.id != p.id)
+              .firstOrNull;
+          final active = members.where((m) => m.status == MemberStatus.active).toList()
+            ..sort((a, b) => a.displayName.compareTo(b.displayName));
           final userId = await showDialog<String>(
             context: context,
             builder: (ctx) => SimpleDialog(
               title: Text(l10n.treeLinkAccount),
               children: [
-                for (final m in members.where((m) => m.status == MemberStatus.active))
-                  SimpleDialogOption(onPressed: () => Navigator.of(ctx).pop(m.userId), child: Text(m.displayName)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Text(
+                    l10n.linkPickerHint(tree?.familyNames[p.familyId] ?? ''),
+                    style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
+                ),
+                for (final m in active)
+                  SimpleDialogOption(
+                    key: ValueKey('link-${m.userId}'),
+                    onPressed: () => Navigator.of(ctx).pop(m.userId),
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(m.displayName),
+                      subtitle: switch (linkedRecord(m.userId)) {
+                        final r? => Text(
+                          l10n.linkAlreadyTo(r.fullName),
+                          style: TextStyle(color: Theme.of(ctx).colorScheme.tertiary),
+                        ),
+                        null => null,
+                      },
+                    ),
+                  ),
               ],
             ),
           );
-          if (userId == null) return;
-          await repo.linkAccount(p.id, userId);
+          if (userId == null || !context.mounted) return;
+          final other = linkedRecord(userId);
+          if (other != null) {
+            // This account already has its own record here: merge it into this one, or move the link.
+            final same = samePersonFacts(p, other);
+            final choice = await showDialog<String>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: Text(l10n.linkConflictTitle),
+                content: Text(
+                  same
+                      ? l10n.linkConflictMergeBody(other.fullName, p.fullName)
+                      : l10n.linkConflictMoveBody(other.fullName, p.fullName),
+                ),
+                actions: [
+                  TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.actionCancel)),
+                  FilledButton(
+                    key: const Key('link.resolve'),
+                    onPressed: () => Navigator.of(ctx).pop(same ? 'merge' : 'move'),
+                    child: Text(same ? l10n.linkConflictMerge : l10n.linkConflictMove),
+                  ),
+                ],
+              ),
+            );
+            if (choice == 'merge') {
+              // Keeps this record (and its relations); the duplicate's account moves here.
+              await repo.mergePersons(keepId: p.id, removeId: other.id);
+            } else if (choice == 'move') {
+              await repo.linkAccount(other.id, null);
+              await repo.linkAccount(p.id, userId);
+            } else {
+              return;
+            }
+          } else {
+            await repo.linkAccount(p.id, userId);
+          }
+          if (context.mounted) context.showMessage(l10n.linkDone);
         case 'unlink':
           await repo.linkAccount(p.id, null);
         case 'delete':

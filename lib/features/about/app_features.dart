@@ -211,6 +211,16 @@ const appFeatureAreas = <FeatureArea>[
       'Paparan "Cabang kami" atau "Seluruh rumpun" dalam salasilah',
       '"Our branch" or "Whole clan" view of the family tree',
     ),
+    AppFeature(
+      '0.10.5',
+      '"Adakah ini anda?": ahli baharu memilih rekod sedia ada, pentadbir mengesahkan',
+      '"Is this you?": new members pick their existing record, an admin confirms',
+    ),
+    AppFeature(
+      '0.10.5',
+      'Pautkan akaun: senarai ahli keluarga yang betul, tanda sudah dipautkan, gabung rekod berganda terus',
+      'Link account: the right family\'s members, who is linked, merge duplicates in one step',
+    ),
   ]),
   FeatureArea(Icons.payments_outlined, 'Kutipan', 'Collections', [
     AppFeature(

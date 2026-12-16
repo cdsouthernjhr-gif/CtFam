@@ -486,3 +486,55 @@ DateTime birthdayIn(DateTime birth, int year) {
   if (birth.month == 2 && birth.day == 29 && !isLeapYear(year)) return DateTime(year, 2, 28);
   return DateTime(year, birth.month, birth.day);
 }
+
+/// "This is me": a member asks to be linked to an existing record.
+class PersonClaim {
+  const PersonClaim({
+    required this.id,
+    required this.personId,
+    required this.familyId,
+    required this.userId,
+    required this.status,
+    this.claimerName,
+  });
+
+  factory PersonClaim.fromJson(Map<String, dynamic> j) => PersonClaim(
+    id: j['id'] as String,
+    personId: j['person_id'] as String,
+    familyId: j['family_id'] as String,
+    userId: j['user_id'] as String,
+    status: (j['status'] as String?) ?? 'pending',
+    claimerName: (j['claimer'] as Map<String, dynamic>?)?['display_name'] as String?,
+  );
+
+  static const select =
+      'id, person_id, family_id, user_id, status, created_at, claimer:profiles!person_claims_user_id_fkey(display_name)';
+
+  final String id;
+  final String personId;
+  final String familyId;
+  final String userId;
+  final String status;
+  final String? claimerName;
+
+  bool get isPending => status == 'pending';
+}
+
+/// Unlinked records most likely to be [name] first (shared name words).
+List<TreePerson> likelyMatches(Iterable<TreePerson> candidates, String name) {
+  Set<String> words(String s) => {
+    for (final w in s.toLowerCase().split(RegExp(r'[^a-z0-9\u00C0-\u024F\u0600-\u06FF]+')))
+      if (w.length > 1 && !const {'bin', 'binti', 'bt', 'b', 'bte', 'al', 'a/l', 'a/p'}.contains(w)) w,
+  };
+  final mine = words(name);
+  int score(TreePerson p) => words(p.fullName).intersection(mine).length;
+  final list = candidates.toList()
+    ..sort((a, b) {
+      final s = score(b).compareTo(score(a));
+      return s != 0 ? s : a.fullName.compareTo(b.fullName);
+    });
+  return list;
+}
+
+/// Does [p] look like the same person as [q] (for a merge)?
+bool samePersonFacts(TreePerson p, TreePerson q) => p.gender == q.gender && p.birthDate == q.birthDate;

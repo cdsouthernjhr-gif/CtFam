@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.10.5] - 2026-12-17: No more duplicate records when members join
+
+### Added
+- **"Are you already in the family tree?"**: before a new member creates their own record, the app lists
+  records without an account in their families, the ones named like them first (with their parents),
+  each with **This is me**. That sends a request; an owner/admin approves it in the tree's pending list
+  and the account is linked. Admins claiming a record of their own family are linked at once.
+
+### Fixed
+- Linking an account to a record: the list now shows the members of the family that owns the record
+  (not just the active family), and marks members already linked to another record. Choosing one opens
+  **Merge** (same gender and birth date: the duplicate is merged into this record, keeping its
+  relations) or **Move link**.
+- Clear messages for "already linked to another record", "not a member of the record's family" and
+  "cannot merge" instead of a generic error.
+
+### Database
+- Migration `20261217000100_person_claims`: `person_claims`, RPCs `claim_person`, `review_person_claim`
+  (notifications both ways). pgTAP: `21_person_claims` (19 assertions).
+
 ## [0.10.4] - 2026-12-16: Richer profiles and profile themes
 
 ### Added

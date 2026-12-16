@@ -16,6 +16,7 @@ import '../domain/tree_layout.dart';
 import '../domain/tree_models.dart';
 import 'branch_invite.dart';
 import 'person_form_sheet.dart';
+import 'tree_claim_sheet.dart';
 import 'person_screen.dart';
 import 'person_spin_dialog.dart';
 import 'relation_sheet.dart';
@@ -49,7 +50,10 @@ class FamilyTreeScreen extends ConsumerWidget {
     final mergesForMe = (t?.merges ?? const <PersonMerge>[])
         .where((m) => adminFamilies.contains(t!.persons[m.keepId]?.familyId))
         .toList();
-    final waiting = visiblePending.length + mergesForMe.length;
+    final claims = ref.watch(pendingClaimsProvider(familyId)).value ?? const <PersonClaim>[];
+    final claimsForMe = claims.where((c) => adminFamilies.contains(c.familyId) && c.userId != me).toList();
+    final myClaim = claims.where((c) => c.userId == me).firstOrNull;
+    final waiting = visiblePending.length + mergesForMe.length + claimsForMe.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -72,7 +76,8 @@ class FamilyTreeScreen extends ConsumerWidget {
             IconButton(
               tooltip: l10n.treePendingTitle,
               icon: Badge(label: Text('$waiting'), child: const Icon(Icons.pending_actions)),
-              onPressed: () => _showPending(context, ref, familyId, t!, visiblePending, mergesForMe, adminFamilies, me),
+              onPressed: () =>
+                  _showPending(context, ref, familyId, t!, visiblePending, mergesForMe, claimsForMe, adminFamilies, me),
             ),
         ],
       ),
@@ -135,24 +140,37 @@ class FamilyTreeScreen extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.xs),
-                        Text(l10n.treeCreateOwnHint),
-                        const SizedBox(height: AppSpacing.sm),
-                        FilledButton.icon(
-                          icon: const Icon(Icons.person_add_alt),
-                          onPressed: () async {
-                            final profile = await ref
-                                .read(myProfileProvider.future)
-                                .then<Profile?>((p) => p, onError: (Object _) => null);
-                            if (!context.mounted) return;
-                            await showPersonForm(
-                              context,
-                              familyId: familyId,
-                              linkSelf: true,
-                              initialName: profile?.displayName,
-                            );
-                          },
-                          label: Text(l10n.treeCreateOwnAction),
+                        Text(
+                          myClaim != null
+                              ? l10n.claimWaiting(all.persons[myClaim.personId]?.fullName ?? '?')
+                              : l10n.treeCreateOwnHint,
                         ),
+                        const SizedBox(height: AppSpacing.sm),
+                        if (myClaim == null)
+                          FilledButton.icon(
+                            key: const Key('tree.addMe'),
+                            icon: const Icon(Icons.person_add_alt),
+                            onPressed: () async {
+                              final profile = await ref
+                                  .read(myProfileProvider.future)
+                                  .then<Profile?>((p) => p, onError: (Object _) => null);
+                              if (!context.mounted) return;
+                              // First: maybe an admin already added me — link instead of duplicating.
+                              final createNew = await showClaimSheet(
+                                context,
+                                tree: all,
+                                myName: profile?.displayName ?? '',
+                              );
+                              if (!createNew || !context.mounted) return;
+                              await showPersonForm(
+                                context,
+                                familyId: familyId,
+                                linkSelf: true,
+                                initialName: profile?.displayName,
+                              );
+                            },
+                            label: Text(l10n.treeCreateOwnAction),
+                          ),
                       ],
                     ),
                   ),
@@ -301,6 +319,7 @@ class FamilyTreeScreen extends ConsumerWidget {
     TreeData tree,
     List<TreeRelation> pending,
     List<PersonMerge> merges,
+    List<PersonClaim> claims,
     Set<String> adminFamilies,
     String? me,
   ) => showModalBottomSheet<void>(
@@ -325,6 +344,7 @@ class FamilyTreeScreen extends ConsumerWidget {
         try {
           await f();
           ref.invalidate(treeDataProvider(familyId));
+          ref.invalidate(pendingClaimsProvider(familyId));
           if (ctx.mounted) Navigator.of(ctx).pop();
         } catch (e) {
           if (ctx.mounted) ctx.showError(e);
@@ -364,6 +384,18 @@ class FamilyTreeScreen extends ConsumerWidget {
                       () => repo.reviewRelation(r.id, approve: false),
                     )
                   : TextButton(onPressed: () => act(() => repo.deleteRelation(r.id)), child: Text(l10n.treeWithdraw)),
+            ),
+          for (final c in claims)
+            ListTile(
+              key: ValueKey('claim-review-${c.id}'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.how_to_reg_outlined),
+              title: Text(l10n.claimReview(c.claimerName ?? l10n.someone, name(c.personId))),
+              subtitle: Text(l10n.claimReviewHint),
+              trailing: approveReject(
+                () => repo.reviewClaim(c.id, approve: true),
+                () => repo.reviewClaim(c.id, approve: false),
+              ),
             ),
           for (final m in merges)
             ListTile(
