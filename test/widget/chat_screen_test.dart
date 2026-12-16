@@ -5,6 +5,7 @@ import 'package:familysync/features/chat/domain/chat_logic.dart';
 import 'package:familysync/features/chat/domain/chat_models.dart';
 import 'package:familysync/features/chat/presentation/chat_media_screen.dart';
 import 'package:familysync/features/chat/presentation/conversation_screen.dart';
+import 'package:familysync/features/chat/presentation/group_info_screen.dart';
 import 'package:familysync/features/family/data/family_repository.dart';
 import 'package:familysync/features/family/domain/family_models.dart';
 import 'package:familysync/shared/providers/session_controller.dart';
@@ -195,6 +196,53 @@ void main() {
     await tester.tap(find.text('Padam').last);
     await tester.pumpAndSettle();
     verify(() => repo.deleteAttachments(['x1'])).called(1);
+  });
+
+  group('group info: add members', () {
+    FamilyMember fm(String uid, String name) => FamilyMember(
+      id: 'm-$uid',
+      familyId: 'F1',
+      userId: uid,
+      role: FamilyRole.member,
+      status: MemberStatus.active,
+      nickname: name,
+    );
+
+    testWidgets('button is always visible and explains when everyone is already in', (tester) async {
+      when(() => repo.members('C1')).thenAnswer(
+        (_) async => const [
+          ConversationMember(userId: 'u1', role: 'admin'),
+          ConversationMember(userId: 'u2', role: 'member'),
+        ],
+      );
+      when(() => family.members('F1')).thenAnswer((_) async => [fm('u1', 'Saya'), fm('u2', 'Ali')]);
+      await pumpLocalized(tester, const GroupInfoScreen(conversationId: 'C1'), overrides: overrides());
+      expect(find.byKey(const Key('group.addMembers')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('group.addMembers')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Semua ahli keluarga sudah berada dalam kumpulan ini'), findsOneWidget);
+      verifyNever(() => repo.addMembers(any(), any()));
+    });
+
+    testWidgets('admin picks a family member who is not in the group (incl. one who left)', (tester) async {
+      when(() => repo.members('C1')).thenAnswer(
+        (_) async => [
+          const ConversationMember(userId: 'u1', role: 'admin'),
+          ConversationMember(userId: 'u2', role: 'member', leftAt: DateTime(2026, 12, 1)),
+        ],
+      );
+      when(() => family.members('F1')).thenAnswer((_) async => [fm('u1', 'Saya'), fm('u2', 'Ali'), fm('u3', 'Abu')]);
+      when(() => repo.addMembers(any(), any())).thenAnswer((_) async {});
+      await pumpLocalized(tester, const GroupInfoScreen(conversationId: 'C1'), overrides: overrides());
+      await tester.tap(find.byKey(const Key('group.addMembers')));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(CheckboxListTile, 'Ali'), findsOneWidget);
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'Abu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Tambah ahli'));
+      await tester.pumpAndSettle();
+      verify(() => repo.addMembers('C1', ['u3'])).called(1);
+    });
   });
 
   test('emoji detection', () {

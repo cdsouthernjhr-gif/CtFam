@@ -514,6 +514,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       key: const Key('chat.menu'),
                       onSelected: (v) {
                         switch (v) {
+                          case 'members':
+                            context.go('/chat/${widget.conversationId}/info');
                           case 'media':
                             context.go('/chat/${widget.conversationId}/media');
                           case 'clear':
@@ -521,6 +523,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         }
                       },
                       itemBuilder: (_) => [
+                        if (isGroup) PopupMenuItem(value: 'members', child: Text(l10n.groupMembersMenu)),
                         PopupMenuItem(value: 'media', child: Text(l10n.chatMediaTitle)),
                         PopupMenuItem(value: 'clear', child: Text(l10n.chatClearTitle)),
                       ],

@@ -2135,5 +2135,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "groupAddOnlyAdmins": "Hanya pentadbir kumpulan atau pentadbir keluarga boleh menambah ahli.",
+  "groupAllMembersIn": "Semua ahli keluarga sudah berada dalam kumpulan ini. Jemput ahli baharu ke keluarga dahulu (Keluarga → Jemput), kemudian tambah mereka di sini.",
+  "groupMembersMenu": "Ahli kumpulan"
 }

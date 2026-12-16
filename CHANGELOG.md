@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.6] - 2026-12-17: Group chat "Add members" always visible
+
+### Fixed
+- Group info: the **Add members** button was hidden when every family member was already in the group,
+  so it looked missing. It is now always shown; when nobody is left to add it explains that everyone is
+  already in the group (invite people to the family first), and plain members are told that only
+  admins can add.
+- Members who left a group can be added back.
+
+### Added
+- **Group members** in the conversation's ⋮ menu (groups), opening the group info page.
+
 ## [0.10.5] - 2026-12-17: No more duplicate records when members join
 
 ### Added

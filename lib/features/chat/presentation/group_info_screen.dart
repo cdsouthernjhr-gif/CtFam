@@ -55,7 +55,7 @@ class GroupInfoScreen extends ConsumerWidget {
               familyRole == FamilyRole.owner ||
               familyRole == FamilyRole.admin ||
               familyRole == FamilyRole.moderator;
-          final inGroup = {for (final m in state.members) m.userId};
+          final inGroup = {for (final m in state.members.where((m) => m.isActive)) m.userId};
           final addable = familyMembers
               .where((m) => m.status == MemberStatus.active && !inGroup.contains(m.userId))
               .toList();
@@ -130,17 +130,25 @@ class GroupInfoScreen extends ConsumerWidget {
                   Expanded(
                     child: Text(l10n.membersCount(state.members.length), style: Theme.of(context).textTheme.titleSmall),
                   ),
-                  if (canModerate && addable.isNotEmpty)
-                    TextButton.icon(
-                      icon: const Icon(Icons.person_add_alt),
-                      label: Text(l10n.addMembers),
-                      onPressed: () async {
-                        final picked = await _pickMembers(context, addable);
-                        if (picked != null && picked.isNotEmpty) {
-                          await run(() => repo.addMembers(conversationId, picked));
-                        }
-                      },
-                    ),
+                  TextButton.icon(
+                    key: const Key('group.addMembers'),
+                    icon: const Icon(Icons.person_add_alt),
+                    label: Text(l10n.addMembers),
+                    onPressed: () async {
+                      if (!canModerate) {
+                        await _notice(context, l10n.groupAddOnlyAdmins);
+                        return;
+                      }
+                      if (addable.isEmpty) {
+                        await _notice(context, l10n.groupAllMembersIn);
+                        return;
+                      }
+                      final picked = await _pickMembers(context, addable);
+                      if (picked != null && picked.isNotEmpty) {
+                        await run(() => repo.addMembers(conversationId, picked));
+                      }
+                    },
+                  ),
                 ],
               ),
               for (final m in state.members)
@@ -236,6 +244,15 @@ class GroupInfoScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _notice(BuildContext context, String message) => showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(context.l10n.addMembers),
+      content: Text(message),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.l10n.actionClose))],
+    ),
+  );
 
   Future<List<String>?> _pickMembers(BuildContext context, List<FamilyMember> candidates) {
     final l10n = context.l10n;

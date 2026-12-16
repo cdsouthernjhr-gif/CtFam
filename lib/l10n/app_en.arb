@@ -876,5 +876,8 @@
   "linkConflictMoveBody": "This account is linked to \"{other}\". Move the link to \"{current}\"? \"{other}\" stays, without an account.",
   "linkConflictMerge": "Merge",
   "linkConflictMove": "Move link",
-  "linkDone": "Account linked"
+  "linkDone": "Account linked",
+  "groupAddOnlyAdmins": "Only group admins or family admins can add members.",
+  "groupAllMembersIn": "Every family member is already in this group. Invite new people to the family first (Family → Invite), then add them here.",
+  "groupMembersMenu": "Group members"
 }

@@ -138,6 +138,11 @@ const appFeatureAreas = <FeatureArea>[
       'Media & files: see sizes and delete photos, videos or files to save space',
     ),
     AppFeature('0.10.2', 'Gambar kumpulan: tambah, tukar atau padam', 'Group photo: add, change or remove'),
+    AppFeature(
+      '0.10.6',
+      'Butang "Tambah ahli" kumpulan sentiasa ada (juga dalam menu ⋮), dengan penjelasan jika semua sudah ahli',
+      'Group "Add members" always shown (also in the ⋮ menu), explaining when everyone is already in',
+    ),
   ]),
   FeatureArea(Icons.notifications_outlined, 'Notifikasi', 'Notifications', [
     AppFeature('0.4.0', 'Notifikasi push dan peti notifikasi dalam aplikasi', 'Push notifications and an in-app inbox'),
