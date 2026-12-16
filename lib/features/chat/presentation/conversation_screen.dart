@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +38,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   ChatMessage? _replyTo;
   ChatMessage? _editing;
   Timer? _readDebounce;
+
+  /// Message ids picked in selection mode (to delete several at once).
+  final _selected = <String>{};
 
   ConversationController get _ctrl => ref.read(conversationControllerProvider(widget.conversationId).notifier);
 
@@ -94,65 +98,113 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: Text(l10n.attachPhoto),
-              onTap: () => Navigator.pop(ctx, 'photo'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: Text(l10n.attachCamera),
-              onTap: () => Navigator.pop(ctx, 'camera'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.description_outlined),
-              title: Text(l10n.attachDocument),
-              onTap: () => Navigator.pop(ctx, 'doc'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(l10n.attachPhoto),
+                onTap: () => Navigator.pop(ctx, 'photo'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(l10n.attachCamera),
+                onTap: () => Navigator.pop(ctx, 'camera'),
+              ),
+              ListTile(
+                key: const Key('attach.video'),
+                leading: const Icon(Icons.video_library_outlined),
+                title: Text(l10n.attachVideo),
+                subtitle: Text(l10n.attachVideoHint),
+                onTap: () => Navigator.pop(ctx, 'video'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.videocam_outlined),
+                title: Text(l10n.attachRecordVideo),
+                onTap: () => Navigator.pop(ctx, 'record'),
+              ),
+              ListTile(
+                key: const Key('attach.gif'),
+                leading: const Icon(Icons.gif_box_outlined),
+                title: Text(l10n.attachGif),
+                subtitle: Text(l10n.attachGifHint),
+                onTap: () => Navigator.pop(ctx, 'gif'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: Text(l10n.attachDocument),
+                onTap: () => Navigator.pop(ctx, 'doc'),
+              ),
+            ],
+          ),
         ),
       ),
     );
     if (choice == null || !mounted) return;
     final uploads = <PendingUpload>[];
-    if (choice == 'doc') {
-      final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: chatDocumentExtensions);
-      for (final f in files) {
-        final mime = chatMimeForFileName(f.name);
-        final bytes = await f.readAsBytes();
-        if (mime == null || bytes.length > maxAttachmentBytes) {
-          if (mounted) context.showMessage(l10n.attachmentRejected, error: true);
+    bool reject([String? message]) {
+      if (mounted) context.showMessage(message ?? l10n.attachmentRejected, error: true);
+      return false;
+    }
+
+    switch (choice) {
+      case 'doc' || 'gif':
+        final files = await FilePicker.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: choice == 'gif' ? const ['gif'] : chatDocumentExtensions,
+        );
+        for (final f in files) {
+          final mime = chatMimeForFileName(f.name);
+          final bytes = await f.readAsBytes();
+          if (mime == null || bytes.length > maxBytesFor(mime)) {
+            reject();
+            return;
+          }
+          uploads.add(PendingUpload(fileName: f.name, mimeType: mime, bytes: bytes));
+        }
+      case 'video' || 'record':
+        final v = await ImagePicker().pickVideo(
+          source: choice == 'record' ? ImageSource.camera : ImageSource.gallery,
+          maxDuration: const Duration(minutes: 5),
+        );
+        if (v == null) return;
+        final name = v.name.contains('.') ? v.name : '${v.name}.mp4';
+        final mime = chatMimeForFileName(name) ?? 'video/mp4';
+        final size = await v.length();
+        if (!mime.startsWith('video/') || size > maxVideoBytes) {
+          reject(l10n.videoTooLarge);
           return;
         }
-        uploads.add(PendingUpload(fileName: f.name, mimeType: mime, bytes: bytes));
-      }
-    } else {
-      final img = await ImagePicker().pickImage(
-        source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
-        maxWidth: 1920,
-        imageQuality: 80,
-      );
-      if (img == null) return;
-      final bytes = await img.readAsBytes();
-      final mime = chatMimeForFileName(img.name) ?? img.mimeType;
-      if (mime == null || !mime.startsWith('image/') || bytes.length > maxAttachmentBytes) {
-        if (mounted) context.showMessage(l10n.attachmentRejected, error: true);
-        return;
-      }
-      int? width, height;
-      try {
-        final decoded = await decodeImageFromList(bytes);
-        width = decoded.width;
-        height = decoded.height;
-        decoded.dispose();
-      } catch (_) {
-        // Dimensions are optional (layout hint only).
-      }
-      uploads.add(PendingUpload(fileName: img.name, mimeType: mime, bytes: bytes, width: width, height: height));
+        uploads.add(PendingUpload(fileName: name, mimeType: mime, bytes: await v.readAsBytes()));
+      default:
+        final img = await ImagePicker().pickImage(
+          source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
+          maxWidth: 1920,
+          imageQuality: 80,
+        );
+        if (img == null) return;
+        final bytes = await img.readAsBytes();
+        final mime = chatMimeForFileName(img.name) ?? img.mimeType;
+        if (mime == null || !mime.startsWith('image/') || bytes.length > maxAttachmentBytes) {
+          reject();
+          return;
+        }
+        int? width, height;
+        try {
+          final decoded = await decodeImageFromList(bytes);
+          width = decoded.width;
+          height = decoded.height;
+          decoded.dispose();
+        } catch (_) {
+          // Dimensions are optional (layout hint only).
+        }
+        uploads.add(PendingUpload(fileName: img.name, mimeType: mime, bytes: bytes, width: width, height: height));
     }
+    await _sendUploads(uploads);
+  }
+
+  Future<void> _sendUploads(List<PendingUpload> uploads) async {
     if (uploads.isEmpty) return;
     final caption = _input.text.trim();
     _input.clear();
@@ -161,46 +213,84 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     await _guard(() => _ctrl.send(body: caption.isEmpty ? null : caption, replyToId: reply?.id, uploads: uploads));
   }
 
+  /// A GIF, sticker or image inserted from the keyboard (e.g. Gboard).
+  Future<void> _keyboardContent(KeyboardInsertedContent c) async {
+    final bytes = c.data;
+    if (bytes == null || bytes.isEmpty) return;
+    final mime = c.mimeType;
+    if (!mime.startsWith('image/') || bytes.length > maxAttachmentBytes) {
+      if (mounted) context.showMessage(context.l10n.attachmentRejected, error: true);
+      return;
+    }
+    final ext = switch (mime) {
+      'image/gif' => 'gif',
+      'image/webp' => 'webp',
+      'image/png' => 'png',
+      _ => 'jpg',
+    };
+    await _sendUploads([
+      PendingUpload(fileName: 'keyboard-${DateTime.now().millisecondsSinceEpoch}.$ext', mimeType: mime, bytes: bytes),
+    ]);
+  }
+
   Future<void> _actions(ChatMessage m, {required bool isMine, required bool canModerate, required bool isGroup}) async {
     final l10n = context.l10n;
     final canPin = !isGroup || canModerate;
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.reply),
-              title: Text(l10n.reply),
-              onTap: () => Navigator.pop(ctx, 'reply'),
-            ),
-            if ((m.body ?? '').isNotEmpty)
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                leading: const Icon(Icons.copy),
-                title: Text(l10n.actionCopy),
-                onTap: () => Navigator.pop(ctx, 'copy'),
+                leading: const Icon(Icons.reply),
+                title: Text(l10n.reply),
+                onTap: () => Navigator.pop(ctx, 'reply'),
               ),
-            if (isMine && (m.body ?? '').isNotEmpty)
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: Text(l10n.editMessage),
-                onTap: () => Navigator.pop(ctx, 'edit'),
-              ),
-            if (canPin)
-              ListTile(
-                leading: Icon(m.pinnedAt == null ? Icons.push_pin_outlined : Icons.push_pin),
-                title: Text(m.pinnedAt == null ? l10n.pinMessage : l10n.unpinMessage),
-                onTap: () => Navigator.pop(ctx, 'pin'),
-              ),
-            if (isMine || canModerate)
-              ListTile(
-                leading: Icon(Icons.delete_outline, color: Theme.of(ctx).colorScheme.error),
-                title: Text(l10n.deleteMessage, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
-                onTap: () => Navigator.pop(ctx, 'delete'),
-              ),
-          ],
+              if ((m.body ?? '').isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.copy),
+                  title: Text(l10n.actionCopy),
+                  onTap: () => Navigator.pop(ctx, 'copy'),
+                ),
+              if (isMine && (m.body ?? '').isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: Text(l10n.editMessage),
+                  onTap: () => Navigator.pop(ctx, 'edit'),
+                ),
+              if (canPin)
+                ListTile(
+                  leading: Icon(m.pinnedAt == null ? Icons.push_pin_outlined : Icons.push_pin),
+                  title: Text(m.pinnedAt == null ? l10n.pinMessage : l10n.unpinMessage),
+                  onTap: () => Navigator.pop(ctx, 'pin'),
+                ),
+              if (isMine || canModerate)
+                ListTile(
+                  key: const Key('msg.select'),
+                  leading: const Icon(Icons.checklist),
+                  title: Text(l10n.chatSelectMessages),
+                  onTap: () => Navigator.pop(ctx, 'select'),
+                ),
+              if ((isMine || canModerate) && m.attachments.any((a) => a.id != null) && (m.body ?? '').isNotEmpty)
+                ListTile(
+                  key: const Key('msg.deleteAttachments'),
+                  leading: const Icon(Icons.hide_image_outlined),
+                  title: Text(l10n.chatDeleteAttachmentsOnly),
+                  subtitle: Text(l10n.chatDeleteAttachmentsHint),
+                  onTap: () => Navigator.pop(ctx, 'attachments'),
+                ),
+              if (isMine || canModerate)
+                ListTile(
+                  leading: Icon(Icons.delete_outline, color: Theme.of(ctx).colorScheme.error),
+                  title: Text(l10n.deleteMessage, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                  onTap: () => Navigator.pop(ctx, 'delete'),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -222,6 +312,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         });
       case 'pin':
         await _guard(() => _ctrl.setPinned(m, pinned: m.pinnedAt == null));
+      case 'select':
+        setState(() => _selected.add(m.id));
+      case 'attachments':
+        final ok = await confirmDialog(
+          context,
+          title: l10n.chatDeleteAttachmentsOnly,
+          message: l10n.chatDeleteAttachmentsHint,
+          destructive: true,
+          confirmLabel: l10n.actionDelete,
+        );
+        if (ok) await _guard(() => _ctrl.deleteAttachments(m));
       case 'delete':
         final ok = await confirmDialog(
           context,
@@ -264,6 +365,38 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     );
     final familyId = ref.read(activeFamilyIdProvider);
     if (familyId != null) ref.invalidate(conversationSummariesProvider(familyId));
+  }
+
+  Future<void> _clearForMe() async {
+    final l10n = context.l10n;
+    final ok = await confirmDialog(
+      context,
+      title: l10n.chatClearTitle,
+      message: l10n.chatClearBody,
+      destructive: true,
+      confirmLabel: l10n.actionDelete,
+    );
+    if (!ok || !mounted) return;
+    await _guard(() async {
+      await ref.read(chatRepositoryProvider).clearForMe(widget.conversationId);
+      final familyId = ref.read(activeFamilyIdProvider);
+      if (familyId != null) ref.invalidate(conversationSummariesProvider(familyId));
+      if (mounted) context.go('/chat');
+    });
+  }
+
+  Future<void> _deleteSelected(List<ChatMessage> picked) async {
+    final l10n = context.l10n;
+    final ok = await confirmDialog(
+      context,
+      title: l10n.chatDeleteSelectedTitle(picked.length),
+      message: l10n.deleteMessageBody,
+      destructive: true,
+      confirmLabel: l10n.actionDelete,
+    );
+    if (!ok || !mounted) return;
+    setState(_selected.clear);
+    await _guard(() => _ctrl.deleteMany(picked));
   }
 
   @override
@@ -312,47 +445,88 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             ? l10n.membersCount(state.members.length)
             : (online.contains(otherId) ? l10n.online : null);
         final receipts = state.receipts.values.toList();
-        final msgs = state.messages.reversed.toList(); // newest first for reverse list
+        // "Deleted for me": older messages stay hidden.
+        final cleared = myMember?.clearedAt;
+        final msgs = state.messages.reversed
+            .where((m) => cleared == null || m.createdAt.isAfter(cleared))
+            .toList(); // newest first for reverse list
+        final picked = [
+          for (final m in state.messages)
+            if (_selected.contains(m.id)) m,
+        ];
+        final canDeletePicked = picked.isNotEmpty && picked.every((m) => m.senderId == me || canModerate);
         final pinned = state.messages.where((m) => m.pinnedAt != null && !m.isDeleted).toList()
           ..sort((a, b) => b.pinnedAt!.compareTo(a.pinnedAt!));
 
         return Scaffold(
-          appBar: AppBar(
-            titleSpacing: 0,
-            title: InkWell(
-              onTap: isGroup ? () => context.go('/chat/${widget.conversationId}/info') : null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, overflow: TextOverflow.ellipsis),
-                  if (subtitle != null)
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: typingNames.isNotEmpty ? theme.colorScheme.secondary : null,
-                      ),
+          appBar: _selected.isNotEmpty
+              ? AppBar(
+                  leading: IconButton(
+                    tooltip: l10n.actionCancel,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(_selected.clear),
+                  ),
+                  title: Text(l10n.chatSelectedCount(_selected.length)),
+                  actions: [
+                    IconButton(
+                      key: const Key('chat.deleteSelected'),
+                      tooltip: l10n.actionDelete,
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: canDeletePicked ? () => _deleteSelected(picked) : null,
                     ),
-                ],
-              ),
-            ),
-            actions: [
-              IconButton(
-                tooltip: (summary?.isMuted(DateTime.now()) ?? false) ? l10n.unmute : l10n.mute,
-                icon: Icon(
-                  (summary?.isMuted(DateTime.now()) ?? false)
-                      ? Icons.notifications_off_outlined
-                      : Icons.notifications_none,
+                  ],
+                )
+              : AppBar(
+                  titleSpacing: 0,
+                  title: InkWell(
+                    onTap: isGroup ? () => context.go('/chat/${widget.conversationId}/info') : null,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, overflow: TextOverflow.ellipsis),
+                        if (subtitle != null)
+                          Text(
+                            subtitle,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: typingNames.isNotEmpty ? theme.colorScheme.secondary : null,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  actions: [
+                    IconButton(
+                      tooltip: (summary?.isMuted(DateTime.now()) ?? false) ? l10n.unmute : l10n.mute,
+                      icon: Icon(
+                        (summary?.isMuted(DateTime.now()) ?? false)
+                            ? Icons.notifications_off_outlined
+                            : Icons.notifications_none,
+                      ),
+                      onPressed: () => _mute(summary),
+                    ),
+                    if (isGroup)
+                      IconButton(
+                        tooltip: l10n.groupInfo,
+                        icon: const Icon(Icons.info_outline),
+                        onPressed: () => context.go('/chat/${widget.conversationId}/info'),
+                      ),
+                    PopupMenuButton<String>(
+                      key: const Key('chat.menu'),
+                      onSelected: (v) {
+                        switch (v) {
+                          case 'media':
+                            context.go('/chat/${widget.conversationId}/media');
+                          case 'clear':
+                            _clearForMe();
+                        }
+                      },
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: 'media', child: Text(l10n.chatMediaTitle)),
+                        PopupMenuItem(value: 'clear', child: Text(l10n.chatClearTitle)),
+                      ],
+                    ),
+                  ],
                 ),
-                onPressed: () => _mute(summary),
-              ),
-              if (isGroup)
-                IconButton(
-                  tooltip: l10n.groupInfo,
-                  icon: const Icon(Icons.info_outline),
-                  onPressed: () => context.go('/chat/${widget.conversationId}/info'),
-                ),
-            ],
-          ),
           body: Column(
             children: [
               if (pinned.isNotEmpty)
@@ -410,9 +584,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                 readBy: isGroup ? readByCount(m, me, receipts) : null,
                                 reply: reply,
                                 replySenderName: reply == null ? null : nameOf(reply.senderId),
-                                onLongPress: () =>
-                                    _actions(m, isMine: isMine, canModerate: canModerate, isGroup: isGroup),
+                                onLongPress: () => _selected.isNotEmpty
+                                    ? setState(() => _selected.add(m.id))
+                                    : _actions(m, isMine: isMine, canModerate: canModerate, isGroup: isGroup),
                                 onRetry: () => _guard(() => _ctrl.retry(m.id)),
+                                selected: _selected.contains(m.id),
+                                onSelectTap: _selected.isEmpty || m.isDeleted
+                                    ? null
+                                    : () => setState(() {
+                                        if (!_selected.remove(m.id)) _selected.add(m.id);
+                                      }),
                               ),
                             );
                           }
@@ -432,6 +613,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 }),
                 onAttach: _attach,
                 onSend: _submit,
+                onKeyboardContent: _keyboardContent,
                 onTyping: () => _ctrl.sendTyping(true),
               ),
             ],
@@ -442,13 +624,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 }
 
-class _Composer extends StatelessWidget {
+class _Composer extends StatefulWidget {
   const _Composer({
     required this.controller,
     required this.onCancel,
     required this.onAttach,
     required this.onSend,
     required this.onTyping,
+    required this.onKeyboardContent,
     this.replyTo,
     this.editing,
     this.replyName,
@@ -462,18 +645,44 @@ class _Composer extends StatelessWidget {
   final VoidCallback onAttach;
   final VoidCallback onSend;
   final VoidCallback onTyping;
+  final ValueChanged<KeyboardInsertedContent> onKeyboardContent;
+
+  @override
+  State<_Composer> createState() => _ComposerState();
+}
+
+class _ComposerState extends State<_Composer> {
+  final _focus = FocusNode();
+  bool _emoji = false;
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _toggleEmoji() {
+    setState(() => _emoji = !_emoji);
+    if (_emoji) {
+      _focus.unfocus();
+    } else {
+      _focus.requestFocus();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final editing = widget.editing;
+    final replyTo = widget.replyTo;
     final banner = editing != null
-        ? (Icons.edit_outlined, l10n.editingMessage, editing!.body ?? '')
+        ? (Icons.edit_outlined, l10n.editingMessage, editing.body ?? '')
         : replyTo != null
         ? (
             Icons.reply,
-            l10n.replyingTo(replyName ?? ''),
-            replyTo!.body ?? replyTo!.attachments.firstOrNull?.fileName ?? '',
+            l10n.replyingTo(widget.replyName ?? ''),
+            replyTo.body ?? replyTo.attachments.firstOrNull?.fileName ?? '',
           )
         : null;
     return Material(
@@ -490,36 +699,83 @@ class _Composer extends StatelessWidget {
                 leading: Icon(banner.$1, size: 20),
                 title: Text(banner.$2, style: theme.textTheme.labelMedium),
                 subtitle: Text(banner.$3, maxLines: 1, overflow: TextOverflow.ellipsis),
-                trailing: IconButton(tooltip: l10n.actionCancel, icon: const Icon(Icons.close), onPressed: onCancel),
+                trailing: IconButton(
+                  tooltip: l10n.actionCancel,
+                  icon: const Icon(Icons.close),
+                  onPressed: widget.onCancel,
+                ),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.xs, AppSpacing.xs, AppSpacing.xs, AppSpacing.xs),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
+                  IconButton(
+                    key: const Key('chat.emoji'),
+                    tooltip: l10n.chatEmoji,
+                    icon: Icon(_emoji ? Icons.keyboard_outlined : Icons.emoji_emotions_outlined),
+                    onPressed: _toggleEmoji,
+                  ),
                   if (editing == null)
-                    IconButton(tooltip: l10n.attach, icon: const Icon(Icons.attach_file), onPressed: onAttach),
+                    IconButton(tooltip: l10n.attach, icon: const Icon(Icons.attach_file), onPressed: widget.onAttach),
                   Expanded(
                     child: TextField(
                       key: const Key('chat.input'),
-                      controller: controller,
+                      controller: widget.controller,
+                      focusNode: _focus,
                       minLines: 1,
                       maxLines: 5,
                       maxLength: 4000,
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(hintText: l10n.typeMessage, counterText: ''),
-                      onChanged: (_) => onTyping(),
+                      onTap: () {
+                        if (_emoji) setState(() => _emoji = false);
+                      },
+                      onChanged: (_) => widget.onTyping(),
+                      // GIFs and stickers from the keyboard (e.g. Gboard).
+                      contentInsertionConfiguration: ContentInsertionConfiguration(
+                        allowedMimeTypes: const ['image/gif', 'image/png', 'image/webp', 'image/jpeg'],
+                        onContentInserted: widget.onKeyboardContent,
+                      ),
                     ),
                   ),
                   IconButton.filled(
                     key: const Key('chat.send'),
                     tooltip: l10n.send,
                     icon: Icon(editing != null ? Icons.check : Icons.send),
-                    onPressed: onSend,
+                    onPressed: widget.onSend,
                   ),
                 ],
               ),
             ),
+            if (_emoji)
+              SizedBox(
+                key: const Key('chat.emojiPicker'),
+                height: 280,
+                child: EmojiPicker(
+                  textEditingController: widget.controller,
+                  onEmojiSelected: (_, _) => widget.onTyping(),
+                  config: Config(
+                    height: 280,
+                    checkPlatformCompatibility: true,
+                    emojiViewConfig: EmojiViewConfig(backgroundColor: theme.colorScheme.surface, emojiSizeMax: 28),
+                    categoryViewConfig: CategoryViewConfig(
+                      backgroundColor: theme.colorScheme.surface,
+                      iconColorSelected: theme.colorScheme.primary,
+                      indicatorColor: theme.colorScheme.primary,
+                    ),
+                    bottomActionBarConfig: BottomActionBarConfig(
+                      backgroundColor: theme.colorScheme.surfaceContainer,
+                      buttonColor: theme.colorScheme.surfaceContainer,
+                      buttonIconColor: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    searchViewConfig: SearchViewConfig(
+                      backgroundColor: theme.colorScheme.surface,
+                      hintText: l10n.chatEmojiSearch,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

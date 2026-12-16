@@ -43,6 +43,7 @@ class ConversationSummary {
     this.mutedUntil,
     this.pinnedAt,
     this.otherUserId,
+    this.clearedAt,
   });
 
   factory ConversationSummary.fromJson(Map<String, dynamic> j) => ConversationSummary(
@@ -61,6 +62,7 @@ class ConversationSummary {
     otherUserId: j['other_user_id'] as String?,
     memberCount: (j['member_count'] as int?) ?? 0,
     unreadCount: (j['unread_count'] as int?) ?? 0,
+    clearedAt: _date(j['cleared_at']),
   );
 
   final String id;
@@ -79,6 +81,9 @@ class ConversationSummary {
   final int memberCount;
   final int unreadCount;
 
+  /// "Deleted for me" at this time: older messages are hidden for me.
+  final DateTime? clearedAt;
+
   bool get isGroup => kind == ConversationKind.group;
   bool isMuted(DateTime now) => mutedUntil != null && mutedUntil!.isAfter(now);
   DateTime get sortTime => lastMessageAt ?? createdAt;
@@ -92,9 +97,11 @@ class ChatAttachment {
     required this.fileName,
     this.width,
     this.height,
+    this.id,
   });
 
   factory ChatAttachment.fromJson(Map<String, dynamic> j) => ChatAttachment(
+    id: j['id'] as String?,
     storagePath: j['storage_path'] as String,
     mimeType: j['mime_type'] as String,
     sizeBytes: j['size_bytes'] as int,
@@ -110,7 +117,12 @@ class ChatAttachment {
   final int? width;
   final int? height;
 
+  /// Row id (null for an attachment still being sent).
+  final String? id;
+
   bool get isImage => mimeType.startsWith('image/');
+  bool get isGif => mimeType == 'image/gif';
+  bool get isVideo => mimeType.startsWith('video/');
 
   Map<String, dynamic> toRpc() => {
     'path': storagePath,
@@ -158,7 +170,7 @@ class ChatMessage {
 
   static const select =
       'id, conversation_id, sender_id, kind, body, meta, reply_to_id, edited_at, deleted_at, pinned_at, created_at, '
-      'message_attachments(storage_path, mime_type, size_bytes, file_name, width, height)';
+      'message_attachments(id, storage_path, mime_type, size_bytes, file_name, width, height)';
 
   final String id;
   final String conversationId;
@@ -166,6 +178,9 @@ class ChatMessage {
   final MessageKind kind;
   final String? body;
   final Map<String, dynamic>? meta;
+
+  /// How many attachments were deleted from this message (to save space).
+  int get attachmentsRemoved => (meta?['attachments_removed'] as num?)?.toInt() ?? 0;
   final String? replyToId;
   final DateTime? editedAt;
   final DateTime? deletedAt;
@@ -217,12 +232,20 @@ class ChatReceipt {
 }
 
 class ConversationMember {
-  const ConversationMember({required this.userId, required this.role, this.displayName, this.avatarPath, this.leftAt});
+  const ConversationMember({
+    required this.userId,
+    required this.role,
+    this.displayName,
+    this.avatarPath,
+    this.leftAt,
+    this.clearedAt,
+  });
 
   factory ConversationMember.fromJson(Map<String, dynamic> j) => ConversationMember(
     userId: j['user_id'] as String,
     role: (j['role'] as String?) ?? 'member',
     leftAt: _date(j['left_at']),
+    clearedAt: _date(j['cleared_at']),
     displayName: (j['profiles'] as Map<String, dynamic>?)?['display_name'] as String?,
     avatarPath: (j['profiles'] as Map<String, dynamic>?)?['avatar_path'] as String?,
   );
@@ -232,6 +255,7 @@ class ConversationMember {
   final String? displayName;
   final String? avatarPath;
   final DateTime? leftAt;
+  final DateTime? clearedAt;
 
   bool get isActive => leftAt == null;
   bool get isAdmin => role == 'admin';
@@ -259,4 +283,38 @@ class MessageSearchHit {
   final String? senderId;
   final String body;
   final DateTime createdAt;
+}
+
+/// One file in a conversation's "Media & files" list.
+class ChatMediaItem {
+  const ChatMediaItem({
+    required this.id,
+    required this.storagePath,
+    required this.mimeType,
+    required this.sizeBytes,
+    required this.fileName,
+    required this.createdAt,
+    this.senderId,
+  });
+
+  factory ChatMediaItem.fromJson(Map<String, dynamic> j) => ChatMediaItem(
+    id: j['id'] as String,
+    storagePath: j['storage_path'] as String,
+    mimeType: j['mime_type'] as String,
+    sizeBytes: j['size_bytes'] as int,
+    fileName: j['file_name'] as String,
+    createdAt: _date(j['created_at'])!,
+    senderId: (j['messages'] as Map<String, dynamic>?)?['sender_id'] as String?,
+  );
+
+  final String id;
+  final String storagePath;
+  final String mimeType;
+  final int sizeBytes;
+  final String fileName;
+  final DateTime createdAt;
+  final String? senderId;
+
+  bool get isImage => mimeType.startsWith('image/');
+  bool get isVideo => mimeType.startsWith('video/');
 }

@@ -11,6 +11,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/providers/session_controller.dart';
 import '../../family/domain/family_models.dart';
 import '../../family/presentation/family_providers.dart';
+import '../data/chat_repository.dart';
 import '../domain/chat_models.dart';
 import 'chat_providers.dart';
 import 'new_chat_sheet.dart';
@@ -31,6 +32,32 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  Future<void> _clearChat(ConversationSummary c) async {
+    final l10n = context.l10n;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListTile(
+          key: const Key('chatlist.clear'),
+          leading: Icon(Icons.delete_sweep_outlined, color: Theme.of(ctx).colorScheme.error),
+          title: Text(l10n.chatClearTitle, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+          subtitle: Text(l10n.chatClearBody),
+          onTap: () => Navigator.pop(ctx, 'clear'),
+        ),
+      ),
+    );
+    if (action != 'clear' || !mounted) return;
+    try {
+      await ref.read(chatRepositoryProvider).clearForMe(c.id);
+      final familyId = ref.read(activeFamilyIdProvider);
+      if (familyId != null) ref.invalidate(conversationSummariesProvider(familyId));
+      if (mounted) context.showMessage(l10n.chatCleared);
+    } catch (e) {
+      if (mounted) context.showError(e);
+    }
   }
 
   @override
@@ -89,8 +116,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             child: ListView.builder(
                               padding: const EdgeInsets.only(bottom: 88),
                               itemCount: list.length,
-                              itemBuilder: (_, i) =>
-                                  ConversationTile(summary: list[i], memberById: memberById, online: online, me: me),
+                              itemBuilder: (_, i) => ConversationTile(
+                                summary: list[i],
+                                memberById: memberById,
+                                online: online,
+                                me: me,
+                                onLongPress: () => _clearChat(list[i]),
+                              ),
                             ),
                           ),
                   ),
@@ -120,9 +152,12 @@ class ConversationTile extends StatelessWidget {
     required this.memberById,
     required this.online,
     required this.me,
+    this.onLongPress,
     super.key,
   });
 
+  /// Chat list actions (e.g. delete chat for me).
+  final VoidCallback? onLongPress;
   final ConversationSummary summary;
   final Map<String, FamilyMember> memberById;
   final Set<String> online;
@@ -143,14 +178,17 @@ class ConversationTile extends StatelessWidget {
     return ListTile(
       key: ValueKey('conv-${c.id}'),
       onTap: () => context.go('/chat/${c.id}'),
+      onLongPress: onLongPress,
       leading: Stack(
         clipBehavior: Clip.none,
         children: [
           c.isGroup
-              ? CircleAvatar(
+              ? StorageAvatar(
                   radius: 24,
-                  backgroundColor: theme.colorScheme.secondaryContainer,
-                  child: Icon(Icons.groups_rounded, color: theme.colorScheme.onSecondaryContainer),
+                  bucket: ChatRepository.attachmentBucket,
+                  path: c.imagePath,
+                  initials: '',
+                  icon: Icons.groups_rounded,
                 )
               : StorageAvatar(radius: 24, initials: other?.profile?.initials ?? '?', path: other?.profile?.avatarPath),
           if (!c.isGroup && online.contains(c.otherUserId))

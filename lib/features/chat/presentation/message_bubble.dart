@@ -9,6 +9,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../family/presentation/family_providers.dart';
 import '../domain/chat_logic.dart';
 import '../domain/chat_models.dart';
+import 'chat_video_screen.dart';
 
 String systemMessageText(AppLocalizations l, ChatMessage m, String actor, String Function(String?) nameOf) {
   final meta = m.meta ?? const {};
@@ -56,6 +57,8 @@ class MessageBubble extends StatelessWidget {
     this.replySenderName,
     this.readBy,
     this.onRetry,
+    this.selected = false,
+    this.onSelectTap,
     super.key,
   });
 
@@ -72,6 +75,10 @@ class MessageBubble extends StatelessWidget {
   final VoidCallback onLongPress;
   final VoidCallback? onRetry;
 
+  /// Selection mode: highlighted, and taps toggle the selection.
+  final bool selected;
+  final VoidCallback? onSelectTap;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -86,7 +93,7 @@ class MessageBubble extends StatelessWidget {
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: GestureDetector(
         onLongPress: m.isDeleted || m.sendState != SendState.sent ? null : onLongPress,
-        onTap: failed ? onRetry : null,
+        onTap: onSelectTap ?? (failed ? onRetry : null),
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
           child: Container(
@@ -94,6 +101,7 @@ class MessageBubble extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
             decoration: BoxDecoration(
               color: failed ? scheme.errorContainer : bg,
+              border: selected ? Border.all(color: scheme.tertiary, width: 3) : null,
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(16),
                 topRight: const Radius.circular(16),
@@ -133,10 +141,20 @@ class MessageBubble extends StatelessWidget {
                   )
                 else ...[
                   for (final a in m.attachments) _AttachmentView(attachment: a, color: fg),
+                  if (m.attachmentsRemoved > 0)
+                    Text(
+                      '📎 ${l10n.chatAttachmentRemoved(m.attachmentsRemoved)}',
+                      style: TextStyle(fontStyle: FontStyle.italic, color: fg.withValues(alpha: 0.75)),
+                    ),
                   if ((m.body ?? '').isNotEmpty)
                     Padding(
                       padding: EdgeInsets.only(top: m.attachments.isEmpty ? 0 : 6),
-                      child: SelectableText(m.body!, style: TextStyle(color: fg, fontSize: 15)),
+                      // Plain text: long-press opens the message menu (it has "Copy").
+                      child: Text(
+                        m.body!,
+                        // A few emoji on their own are shown large, like other chat apps.
+                        style: TextStyle(color: fg, fontSize: isEmojiOnly(m.body!) ? 40 : 15),
+                      ),
                     ),
                 ],
                 const SizedBox(height: 2),
@@ -258,6 +276,37 @@ class _AttachmentView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final a = attachment;
     final uploading = a.storagePath.isEmpty;
+    if (a.isVideo && !uploading) {
+      return GestureDetector(
+        key: ValueKey('video-${a.storagePath}'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            fullscreenDialog: true,
+            builder: (_) => ChatVideoScreen(path: a.storagePath, title: a.fileName),
+          ),
+        ),
+        child: Container(
+          width: 220,
+          height: 130,
+          decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(10)),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              const Icon(Icons.play_circle_fill, size: 56, color: Colors.white),
+              Positioned(
+                left: 8,
+                bottom: 6,
+                right: 8,
+                child: Text(
+                  '🎬 ${formatBytes(a.sizeBytes)}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     if (a.isImage && !uploading) {
       final url = ref.watch(signedUrlProvider((bucket: 'chat-attachments', path: a.storagePath)));
       final aspect = (a.width != null && a.height != null && a.height! > 0) ? a.width! / a.height! : 4 / 3;
@@ -288,7 +337,14 @@ class _AttachmentView extends ConsumerWidget {
           children: [
             uploading
                 ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: color))
-                : Icon(a.isImage ? Icons.image_outlined : Icons.insert_drive_file_outlined, color: color),
+                : Icon(
+                    a.isImage
+                        ? Icons.image_outlined
+                        : a.isVideo
+                        ? Icons.movie_outlined
+                        : Icons.insert_drive_file_outlined,
+                    color: color,
+                  ),
             const SizedBox(width: 8),
             Flexible(
               child: Column(

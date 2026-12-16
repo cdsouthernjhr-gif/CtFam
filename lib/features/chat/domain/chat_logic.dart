@@ -79,6 +79,10 @@ String? chatMimeForFileName(String name) {
     'png' => 'image/png',
     'webp' => 'image/webp',
     'gif' => 'image/gif',
+    'mp4' => 'video/mp4',
+    '3gp' => 'video/3gpp',
+    'mov' => 'video/quicktime',
+    'webm' => 'video/webm',
     'pdf' => 'application/pdf',
     'txt' => 'text/plain',
     'doc' => 'application/msword',
@@ -93,6 +97,10 @@ String? chatMimeForFileName(String name) {
 
 const chatDocumentExtensions = ['pdf', 'txt', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'];
 const maxAttachmentBytes = 10 * 1024 * 1024;
+const maxVideoBytes = 50 * 1024 * 1024;
+
+/// Size limit for one attachment of [mimeType] (videos 50 MB, others 10 MB).
+int maxBytesFor(String mimeType) => mimeType.startsWith('video/') ? maxVideoBytes : maxAttachmentBytes;
 
 /// Storage object name: {conversation}/{message}/{sanitised file name}.
 String attachmentPath(String conversationId, String messageId, String fileName) {
@@ -105,4 +113,19 @@ String formatBytes(int bytes) {
   if (bytes < 1024) return '$bytes B';
   if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
+
+/// True for a short message made only of emoji (shown large).
+bool isEmojiOnly(String text) {
+  final t = text.replaceAll(RegExp(r'\s'), '');
+  if (t.isEmpty || t.runes.length > 24) return false;
+  // Emoji, skin tones, joiners, variation selectors and flags.
+  final emoji = RegExp(
+    r'^(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}'
+    r'\u{200D}\u{FE0F}\u{20E3}\u{E0020}-\u{E007F}#*0-9\u{00A9}\u{00AE}\u{3030}\u{303D}\u{3297}\u{3299}])+$',
+    unicode: true,
+  );
+  if (!emoji.hasMatch(t)) return false;
+  // Do not treat plain numbers as emoji.
+  return !RegExp(r'^[#*0-9]+$').hasMatch(t);
 }

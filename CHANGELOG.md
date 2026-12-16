@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.10.2] - 2026-12-16: Videos, GIFs, emoji, deleting chats and media, group photos
+
+### Added
+- Chat attachments: **videos** from the gallery or recorded (up to 50 MB, played in the app) and **GIFs**
+  (from the phone, or sent straight from the keyboard, e.g. Gboard GIFs and stickers; they stay animated).
+- **Emoji button** with the full colour emoji set (search, recent, skin tones). A message of only a few
+  emoji is shown large.
+- **Delete chat** (chat list long-press, or the chat's ⋮ menu): hides the chat and its history for you
+  only; it comes back when a new message arrives.
+- **Select messages** to delete several at once.
+- **Delete attachments only** (the text stays) and the **Media & files** screen (chat ⋮ menu or group
+  info): every photo, video and file with its size; pick several and delete them. Deleting a message or
+  attachment now also removes the file from storage, so the space is really freed. Senders can delete
+  their own files; group admins and family owner/admin/moderators any.
+- **Group photo**: add, change or remove (group admins/moderators); shown in the chat list.
+
+### Fixed
+- Long-pressing the text of a message now opens the message menu (the text used to capture the
+  long-press for text selection). "Copy" is in the menu.
+- The message menu scrolls on small screens.
+
+### Database
+- Migration `20261216000200_chat_media`: video types and 50 MB limit for videos, `send_message` previews
+  (🎬 Video, 🎞️ GIF), `conversation_members.cleared_at` + `clear_conversation_for_me`,
+  `conversation_summaries` hides cleared chats, `delete_messages`, `delete_message_attachments`,
+  `set_group_photo`, `chat_file_releases` (lets whoever deleted a file remove it from storage), storage
+  policies updated. pgTAP: `19_chat_media` (33 assertions).
+
 ## [0.10.1] - 2026-12-16: Chat notifications no longer pile up
 
 ### Changed

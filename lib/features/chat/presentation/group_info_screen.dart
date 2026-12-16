@@ -11,6 +11,7 @@ import '../../../shared/providers/session_controller.dart';
 import '../../family/domain/family_models.dart';
 import '../../family/presentation/family_providers.dart';
 import '../data/chat_repository.dart';
+import '../../family_tree/presentation/tree_photo.dart' show PhotoAction, choosePhotoAction, pickTreeImage;
 import 'chat_providers.dart';
 
 /// Group settings: name, description, members (add/remove/admin), leave.
@@ -62,10 +63,38 @@ class GroupInfoScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
               Center(
-                child: CircleAvatar(
-                  radius: 40,
-                  backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                  child: const Icon(Icons.groups_rounded, size: 40),
+                child: Stack(
+                  children: [
+                    StorageAvatar(
+                      key: const Key('group.photo'),
+                      radius: 44,
+                      bucket: ChatRepository.attachmentBucket,
+                      path: summary?.imagePath,
+                      initials: '',
+                      icon: Icons.groups_rounded,
+                    ),
+                    if (canModerate)
+                      Positioned(
+                        right: -4,
+                        bottom: -4,
+                        child: IconButton.filledTonal(
+                          key: const Key('group.photoEdit'),
+                          tooltip: l10n.groupPhoto,
+                          icon: const Icon(Icons.photo_camera_outlined, size: 20),
+                          onPressed: () async {
+                            final action = await choosePhotoAction(context, hasPhoto: summary?.imagePath != null);
+                            if (action == null || !context.mounted) return;
+                            if (action == PhotoAction.remove) {
+                              await run(() => repo.setGroupPhoto(conversationId, null, null));
+                              return;
+                            }
+                            final picked = await pickTreeImage(context, action);
+                            if (picked == null) return;
+                            await run(() => repo.setGroupPhoto(conversationId, picked.$1, picked.$2));
+                          },
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -88,6 +117,13 @@ class GroupInfoScreen extends ConsumerWidget {
                     },
                   ),
                 ),
+              ListTile(
+                key: const Key('group.media'),
+                leading: const Icon(Icons.perm_media_outlined),
+                title: Text(l10n.chatMediaTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go('/chat/$conversationId/media'),
+              ),
               const Divider(height: AppSpacing.xl),
               Row(
                 children: [

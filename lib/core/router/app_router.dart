@@ -9,6 +9,7 @@ import '../../features/collections/presentation/collections_screen.dart';
 import '../../features/calendar/presentation/calendar_screen.dart';
 import '../../features/calendar/presentation/event_detail_screen.dart';
 import '../../features/calendar/presentation/event_form_screen.dart';
+import '../../features/chat/presentation/chat_media_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/chat/presentation/conversation_screen.dart';
 import '../../features/chat/presentation/group_info_screen.dart';
@@ -177,6 +178,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'info',
                         builder: (_, state) => GroupInfoScreen(conversationId: state.pathParameters['conversationId']!),
+                      ),
+                      GoRoute(
+                        path: 'media',
+                        builder: (_, state) => ChatMediaScreen(conversationId: state.pathParameters['conversationId']!),
                       ),
                     ],
                   ),

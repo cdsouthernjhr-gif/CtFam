@@ -94,6 +94,27 @@ const appFeatureAreas = <FeatureArea>[
       'Photo and file attachments, reply, edit, delete, pin',
     ),
     AppFeature('0.3.0', 'Tanda sudah dibaca dan carian mesej', 'Read receipts and message search'),
+    AppFeature(
+      '0.10.2',
+      'Video sehingga 50 MB dan GIF (dari galeri atau papan kekunci)',
+      'Videos up to 50 MB and GIFs (from the gallery or the keyboard)',
+    ),
+    AppFeature(
+      '0.10.2',
+      'Butang emoji dengan senarai lengkap emoji berwarna',
+      'Emoji button with the full colour emoji set',
+    ),
+    AppFeature(
+      '0.10.2',
+      'Padam chat untuk diri sendiri, dan padam beberapa mesej sekaligus',
+      'Delete a chat for yourself, and delete several messages at once',
+    ),
+    AppFeature(
+      '0.10.2',
+      'Media & fail: lihat saiz dan padam gambar, video atau fail untuk jimat ruang',
+      'Media & files: see sizes and delete photos, videos or files to save space',
+    ),
+    AppFeature('0.10.2', 'Gambar kumpulan: tambah, tukar atau padam', 'Group photo: add, change or remove'),
   ]),
   FeatureArea(Icons.notifications_outlined, 'Notifikasi', 'Notifications', [
     AppFeature('0.4.0', 'Notifikasi push dan peti notifikasi dalam aplikasi', 'Push notifications and an in-app inbox'),

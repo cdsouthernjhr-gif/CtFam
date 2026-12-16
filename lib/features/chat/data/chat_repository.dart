@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/offline/offline_store.dart';
@@ -64,6 +65,8 @@ class _RealtimeConversationChannel implements ConversationChannel {
 }
 
 class ChatRepository {
+  static const attachmentBucket = 'chat-attachments';
+
   ChatRepository(this._client, {this._offline});
 
   final SupabaseClient _client;
@@ -135,7 +138,9 @@ class ChatRepository {
   Future<List<ConversationMember>> members(String conversationId) => _guard(() async {
     final rows = await _client
         .from('conversation_members')
-        .select('user_id, role, left_at, profiles!conversation_members_user_id_fkey(display_name, avatar_path)')
+        .select(
+          'user_id, role, left_at, cleared_at, profiles!conversation_members_user_id_fkey(display_name, avatar_path)',
+        )
         .eq('conversation_id', conversationId)
         .isFilter('left_at', null);
     return rows.map(ConversationMember.fromJson).toList();
@@ -221,7 +226,7 @@ class ChatRepository {
   }) => _guard(() async {
     final path = attachmentPath(conversationId, messageId, fileName);
     await _client.storage
-        .from('chat-attachments')
+        .from(attachmentBucket)
         .uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mimeType, upsert: true));
     return path;
   });
@@ -229,7 +234,72 @@ class ChatRepository {
   Future<void> edit(String id, String body) =>
       _guard(() => _client.rpc<Map<String, dynamic>>('edit_message', params: {'p_id': id, 'p_body': body}));
 
-  Future<void> delete(String id) => _guard(() => _client.rpc<void>('delete_message', params: {'p_id': id}));
+  /// Deletes a message and frees the space of its files.
+  Future<void> delete(String id, {List<String> paths = const []}) => _guard(() async {
+    await _client.rpc<void>('delete_message', params: {'p_id': id});
+    await _removeFiles(paths);
+  });
+
+  /// Deletes several messages at once (sender or moderator).
+  Future<int> deleteMany(List<String> ids, {List<String> paths = const []}) => _guard(() async {
+    final n = await _client.rpc<int>('delete_messages', params: {'p_ids': ids});
+    await _removeFiles(paths);
+    return n;
+  });
+
+  /// Removes attachments (the message text stays) and their files.
+  Future<int> deleteAttachments(List<String> attachmentIds) => _guard(() async {
+    final paths = await _client.rpc<List<dynamic>>('delete_message_attachments', params: {'p_ids': attachmentIds});
+    await _removeFiles([for (final p in paths) p as String]);
+    return paths.length;
+  });
+
+  /// "Delete chat" for me only; it comes back with new messages.
+  Future<void> clearForMe(String conversationId) =>
+      _guard(() => _client.rpc<String>('clear_conversation_for_me', params: {'p_id': conversationId}));
+
+  /// Every attachment still in [conversationId], newest first.
+  Future<List<ChatMediaItem>> media(String conversationId) => _guard(() async {
+    final rows = await _client
+        .from('message_attachments')
+        .select('id, storage_path, mime_type, size_bytes, file_name, created_at, messages!inner(sender_id)')
+        .eq('conversation_id', conversationId)
+        .order('created_at', ascending: false)
+        .limit(500);
+    return rows.map(ChatMediaItem.fromJson).toList();
+  });
+
+  /// Sets the group photo (admins/moderators); null removes it.
+  Future<void> setGroupPhoto(String conversationId, Uint8List? bytes, String? contentType) => _guard(() async {
+    String? path;
+    if (bytes != null) {
+      final ext = switch (contentType) {
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        _ => 'jpg',
+      };
+      path = '$conversationId/group/${const Uuid().v4()}.$ext';
+      await _client.storage
+          .from(attachmentBucket)
+          .uploadBinary(path, bytes, fileOptions: FileOptions(contentType: contentType));
+    }
+    String? old;
+    try {
+      old = await _client.rpc<String?>('set_group_photo', params: {'p_id': conversationId, 'p_path': path});
+    } catch (_) {
+      if (path != null) await _removeFiles([path]);
+      rethrow;
+    }
+    if (old != null) await _removeFiles([old]);
+  });
+
+  /// Best effort: a failed removal only leaves an unused file behind.
+  Future<void> _removeFiles(List<String> paths) async {
+    if (paths.isEmpty) return;
+    try {
+      await _client.storage.from(attachmentBucket).remove(paths);
+    } catch (_) {}
+  }
 
   Future<void> setPinned(String id, {required bool pinned}) =>
       _guard(() => _client.rpc<void>('set_message_pinned', params: {'p_id': id, 'p_pinned': pinned}));

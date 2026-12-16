@@ -434,12 +434,52 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     if (s == null) return;
     _set(s.copyWith(messages: upsertMessage(s.messages, m.copyWith(deletedAt: DateTime.now()))));
     try {
-      await _repo.delete(m.id);
+      await _repo.delete(m.id, paths: [for (final a in m.attachments) a.storagePath]);
     } catch (_) {
       final cur = _s!;
       _set(cur.copyWith(messages: upsertMessage(cur.messages, m)));
       rethrow;
     }
+  }
+
+  /// Deletes several messages (and frees their files).
+  Future<void> deleteMany(List<ChatMessage> list) async {
+    final s = _s;
+    if (s == null || list.isEmpty) return;
+    var next = s.messages;
+    for (final m in list) {
+      next = upsertMessage(next, m.copyWith(deletedAt: DateTime.now()));
+    }
+    _set(s.copyWith(messages: next));
+    try {
+      await _repo.deleteMany(
+        [for (final m in list) m.id],
+        paths: [
+          for (final m in list)
+            for (final a in m.attachments) a.storagePath,
+        ],
+      );
+    } catch (_) {
+      var cur = _s!.messages;
+      for (final m in list) {
+        cur = upsertMessage(cur, m);
+      }
+      _set(_s!.copyWith(messages: cur));
+      rethrow;
+    }
+  }
+
+  /// Removes the attachments of [m] (the text stays) to free space.
+  Future<void> deleteAttachments(ChatMessage m) async {
+    final ids = [
+      for (final a in m.attachments)
+        if (a.id != null) a.id!,
+    ];
+    if (ids.isEmpty) return;
+    await _repo.deleteAttachments(ids);
+    final fresh = await _repo.message(m.id).catchError((_) => null);
+    final s = _s;
+    if (fresh != null && s != null) _set(s.copyWith(messages: upsertMessage(s.messages, fresh)));
   }
 
   Future<void> setPinned(ChatMessage m, {required bool pinned}) async {

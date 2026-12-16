@@ -1893,5 +1893,87 @@
         "type": "int"
       }
     }
+  },
+  "attachVideo": "Video dari galeri",
+  "attachVideoHint": "Maksimum 50 MB",
+  "attachRecordVideo": "Rakam video",
+  "attachGif": "GIF",
+  "attachGifHint": "Fail GIF dari telefon (GIF juga boleh dihantar terus dari papan kekunci)",
+  "videoTooLarge": "Video melebihi 50 MB. Pilih video yang lebih pendek.",
+  "videoPlay": "Main",
+  "videoPause": "Jeda",
+  "chatSelectMessages": "Pilih beberapa mesej",
+  "chatSelectedCount": "{count} dipilih",
+  "chatDeleteSelectedTitle": "Padam {count} mesej?",
+  "chatDeleteAttachmentsOnly": "Padam lampiran sahaja",
+  "chatDeleteAttachmentsHint": "Tulisan kekal; gambar, video atau fail dipadam untuk menjimatkan ruang.",
+  "chatAttachmentRemoved": "{count, plural, =1{Lampiran telah dipadam} other{{count} lampiran telah dipadam}}",
+  "chatClearTitle": "Padam chat",
+  "chatClearBody": "Chat ini dan sejarahnya hilang untuk anda sahaja. Ia muncul semula jika ada mesej baharu.",
+  "chatCleared": "Chat dipadam untuk anda",
+  "chatMediaTitle": "Media & fail",
+  "chatMediaEmpty": "Tiada gambar, video atau fail dalam chat ini.",
+  "chatMediaTotal": "{count} fail · {size}",
+  "chatMediaHintModerator": "Pilih fail untuk dipadam dan jimatkan ruang.",
+  "chatMediaHintMember": "Anda boleh memadam fail yang anda hantar.",
+  "chatMediaSelectAll": "Pilih semua",
+  "chatMediaSelectNone": "Nyahpilih",
+  "chatMediaDeleteTitle": "Padam {count} fail?",
+  "chatMediaDeleteBody": "{size} akan dikosongkan. Mesej akan menunjukkan \"Lampiran telah dipadam\".",
+  "chatMediaFreed": "{size} dikosongkan",
+  "chatEmoji": "Emoji",
+  "chatEmojiSearch": "Cari emoji",
+  "groupPhoto": "Gambar kumpulan",
+  "@chatSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@chatDeleteSelectedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@chatAttachmentRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@chatMediaTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@chatMediaDeleteTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@chatMediaDeleteBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@chatMediaFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
   }
 }
