@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.10.7] - 2026-12-17: Download chat files, send any format
+
+### Added
+- **Download** photos, videos and files from a chat to the phone: from the message menu (any
+  member, any sender), from **Media & files** (one file, or the selected ones) and from the video
+  screen. Android's "save to" screen opens in Downloads.
+- **Any kind of file** can be sent: audio (mp3, m4a, ogg, wav…), archives (zip, rar, 7z), APK,
+  OpenDocument, EPUB, CSV, contacts (vcf), calendar (ics) and every other format (sent as a generic
+  file). Audio up to 50 MB like videos; other files 10 MB. File icons by type.
+
+### Changed
+- Delete confirmations say plainly that deleted photos, videos and files are removed from the server
+  for good, so download them first to keep a copy.
+- Release builds come as three APKs, one per processor type (arm64-v8a, armeabi-v7a, x86_64).
+
+### Security
+- Types a browser would run as a web page (HTML, SVG, XML, JavaScript) are never stored as such: the
+  app sends them as `application/octet-stream`, and the server refuses those types.
+
+### Database
+- Migration `20261217000200_chat_all_files`: `private.chat_mime_types()` shared by the storage bucket
+  and `send_message`; audio up to 50 MB.
+
 ## [0.10.6] - 2026-12-17: Group chat "Add members" always visible
 
 ### Fixed

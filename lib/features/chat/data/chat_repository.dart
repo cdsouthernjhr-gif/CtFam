@@ -293,6 +293,9 @@ class ChatRepository {
     if (old != null) await _removeFiles([old]);
   });
 
+  /// The bytes of a chat file (to save a copy on the phone).
+  Future<Uint8List> download(String path) => _guard(() => _client.storage.from(attachmentBucket).download(path));
+
   /// Best effort: a failed removal only leaves an unused file behind.
   Future<void> _removeFiles(List<String> paths) async {
     if (paths.isEmpty) return;

@@ -9,6 +9,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../family/presentation/family_providers.dart';
 import '../domain/chat_logic.dart';
 import '../domain/chat_models.dart';
+import 'chat_download.dart';
 import 'chat_video_screen.dart';
 
 String systemMessageText(AppLocalizations l, ChatMessage m, String actor, String Function(String?) nameOf) {
@@ -337,14 +338,7 @@ class _AttachmentView extends ConsumerWidget {
           children: [
             uploading
                 ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: color))
-                : Icon(
-                    a.isImage
-                        ? Icons.image_outlined
-                        : a.isVideo
-                        ? Icons.movie_outlined
-                        : Icons.insert_drive_file_outlined,
-                    color: color,
-                  ),
+                : Icon(chatFileIcon(a.mimeType), color: color),
             const SizedBox(width: 8),
             Flexible(
               child: Column(

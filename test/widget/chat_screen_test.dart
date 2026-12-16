@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:familysync/features/chat/data/chat_repository.dart';
 import 'package:familysync/features/chat/domain/chat_logic.dart';
 import 'package:familysync/features/chat/domain/chat_models.dart';
+import 'package:familysync/features/chat/presentation/chat_download.dart';
 import 'package:familysync/features/chat/presentation/chat_media_screen.dart';
 import 'package:familysync/features/chat/presentation/conversation_screen.dart';
 import 'package:familysync/features/chat/presentation/group_info_screen.dart';
@@ -196,6 +198,60 @@ void main() {
     await tester.tap(find.text('Padam').last);
     await tester.pumpAndSettle();
     verify(() => repo.deleteAttachments(['x1'])).called(1);
+  });
+
+  group('download', () {
+    late List<String> saved;
+    List<Override> withSaver() => [
+      ...overrides(),
+      fileSaverProvider.overrideWithValue(({required fileName, required bytes, required mimeType}) async {
+        saved.add('$fileName|$mimeType|${bytes.length}');
+        return true;
+      }),
+    ];
+    setUp(() {
+      saved = [];
+      when(() => repo.download(any())).thenAnswer((_) async => Uint8List.fromList([1, 2, 3]));
+    });
+
+    testWidgets('message menu saves its attachment on the phone (also someone else\'s)', (tester) async {
+      await pumpLocalized(tester, const ConversationScreen(conversationId: 'C1'), overrides: withSaver());
+      await tester.longPress(find.text('Ada video'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('msg.download')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('msg.download')));
+      await tester.pumpAndSettle();
+      verify(() => repo.download('C1/b/v.mp4')).called(1);
+      expect(saved, ['v.mp4|video/mp4|3']);
+      expect(find.text('1 fail disimpan di telefon'), findsOneWidget);
+    });
+
+    testWidgets('text-only messages have no download item', (tester) async {
+      await pumpLocalized(tester, const ConversationScreen(conversationId: 'C1'), overrides: withSaver());
+      await tester.longPress(find.text('Saya punya'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('msg.download')), findsNothing);
+    });
+
+    testWidgets('Media & files: every member can download any file', (tester) async {
+      when(() => repo.media('C1')).thenAnswer(
+        (_) async => [
+          ChatMediaItem(
+            id: 'x2',
+            storagePath: 'C1/c/d.zip',
+            mimeType: 'application/zip',
+            sizeBytes: 1024,
+            fileName: 'd.zip',
+            createdAt: DateTime(2026, 12, 15),
+            senderId: 'u2',
+          ),
+        ],
+      );
+      await pumpLocalized(tester, const ChatMediaScreen(conversationId: 'C1'), overrides: withSaver());
+      await tester.tap(find.byKey(const ValueKey('media.download-x2')));
+      await tester.pumpAndSettle();
+      expect(saved, ['d.zip|application/zip|3']);
+    });
   });
 
   group('group info: add members', () {

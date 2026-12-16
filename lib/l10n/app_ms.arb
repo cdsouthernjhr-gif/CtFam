@@ -795,15 +795,15 @@
   "statusRead": "Dibaca",
   "attachPhoto": "Gambar dari galeri",
   "attachCamera": "Ambil gambar",
-  "attachDocument": "Dokumen (PDF, Word, Excel…)",
-  "attachmentRejected": "Fail tidak disokong atau melebihi 10 MB.",
+  "attachDocument": "Fail (semua jenis: dokumen, audio, zip, APK…)",
+  "attachmentRejected": "Fail tidak dapat dihantar (kosong atau terlalu besar).",
   "reply": "Balas",
   "editMessage": "Sunting",
   "pinMessage": "Semat",
   "unpinMessage": "Nyahsemat",
   "deleteMessage": "Padam",
   "deleteMessageTitle": "Padam mesej?",
-  "deleteMessageBody": "Mesej ini akan dipadam untuk semua orang.",
+  "deleteMessageBody": "Mesej ini akan dipadam untuk semua orang. Gambar, video atau fail di dalamnya dipadam terus dari pelayan; muat turun dahulu jika mahu menyimpannya.",
   "mute8h": "Bisukan 8 jam",
   "mute1w": "Bisukan 1 minggu",
   "muteAlways": "Bisukan sentiasa",
@@ -1906,7 +1906,7 @@
   "chatSelectedCount": "{count} dipilih",
   "chatDeleteSelectedTitle": "Padam {count} mesej?",
   "chatDeleteAttachmentsOnly": "Padam lampiran sahaja",
-  "chatDeleteAttachmentsHint": "Tulisan kekal; gambar, video atau fail dipadam untuk menjimatkan ruang.",
+  "chatDeleteAttachmentsHint": "Tulisan kekal; gambar, video atau fail dipadam terus untuk menjimatkan ruang. Muat turun dahulu jika mahu menyimpannya.",
   "chatAttachmentRemoved": "{count, plural, =1{Lampiran telah dipadam} other{{count} lampiran telah dipadam}}",
   "chatClearTitle": "Padam chat",
   "chatClearBody": "Chat ini dan sejarahnya hilang untuk anda sahaja. Ia muncul semula jika ada mesej baharu.",
@@ -1919,7 +1919,7 @@
   "chatMediaSelectAll": "Pilih semua",
   "chatMediaSelectNone": "Nyahpilih",
   "chatMediaDeleteTitle": "Padam {count} fail?",
-  "chatMediaDeleteBody": "{size} akan dikosongkan. Mesej akan menunjukkan \"Lampiran telah dipadam\".",
+  "chatMediaDeleteBody": "{size} akan dikosongkan dan fail tidak dapat dipulihkan. Muat turun dahulu jika mahu menyimpannya. Mesej akan menunjukkan \"Lampiran telah dipadam\".",
   "chatMediaFreed": "{size} dikosongkan",
   "chatEmoji": "Emoji",
   "chatEmojiSearch": "Cari emoji",
@@ -2138,5 +2138,34 @@
   },
   "groupAddOnlyAdmins": "Hanya pentadbir kumpulan atau pentadbir keluarga boleh menambah ahli.",
   "groupAllMembersIn": "Semua ahli keluarga sudah berada dalam kumpulan ini. Jemput ahli baharu ke keluarga dahulu (Keluarga → Jemput), kemudian tambah mereka di sini.",
-  "groupMembersMenu": "Ahli kumpulan"
+  "groupMembersMenu": "Ahli kumpulan",
+  "chatDownload": "Muat turun",
+  "chatDownloading": "Memuat turun…",
+  "chatDownloaded": "{count} fail disimpan di telefon",
+  "chatFilesCount": "{count} fail",
+  "attachmentTooLarge": "{name} melebihi {mb} MB.",
+  "@chatDownloaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@chatFilesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@attachmentTooLarge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mb": {
+        "type": "int"
+      }
+    }
+  }
 }

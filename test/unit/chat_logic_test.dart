@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:familysync/features/chat/domain/chat_logic.dart';
 import 'package:familysync/features/chat/domain/chat_models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,10 +94,52 @@ void main() {
     expect(groupsWith(_m('1', kind: MessageKind.system), _m('2')), isFalse);
   });
 
+  test('every type the app sends is on the server list (private.chat_mime_types)', () {
+    final sql = File('supabase/migrations/20261217000200_chat_all_files.sql').readAsStringSync();
+    final body = sql.substring(sql.indexOf('select array['), sql.indexOf('];'));
+    final server = RegExp(r"'([^']+)'").allMatches(body).map((m) => m.group(1)).toSet();
+    const names = [
+      'a.jpg',
+      'a.heic',
+      'a.mkv',
+      'a.mp3',
+      'a.m4a',
+      'a.flac',
+      'a.odt',
+      'a.epub',
+      'a.vcf',
+      'a.ics',
+      'a.zip',
+      'a.rar',
+      'a.7z',
+      'a.apk',
+      'a.csv',
+      'a.md',
+      'a.rtf',
+      'a.json',
+      'a.gz',
+      'a.tar',
+      'a.exe',
+      'a.html',
+    ];
+    for (final n in names) {
+      expect(server, contains(chatMimeForFileName(n)), reason: n);
+    }
+  });
+
   test('attachments: mime, path sanitising, size', () {
     expect(chatMimeForFileName('Resit.PDF'), 'application/pdf');
     expect(chatMimeForFileName('foto.jpeg'), 'image/jpeg');
-    expect(chatMimeForFileName('virus.exe'), isNull);
+    expect(chatMimeForFileName('setup.exe'), 'application/octet-stream', reason: 'every file can be sent');
+    expect(chatMimeForFileName('laman.html'), 'application/octet-stream', reason: 'never served as a web page');
+    expect(chatMimeForFileName('logo.svg'), 'application/octet-stream');
+    expect(chatMimeForFileName('lagu.MP3'), 'audio/mpeg');
+    expect(chatMimeForFileName('app.apk'), 'application/vnd.android.package-archive');
+    expect(chatMimeForFileName('tanpa_sambungan'), 'application/octet-stream');
+    expect(maxBytesFor('audio/mpeg'), maxVideoBytes);
+    expect(maxBytesFor('application/zip'), maxAttachmentBytes);
+    expect(chatFileKind('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), ChatFileKind.spreadsheet);
+    expect(chatFileKind('application/zip'), ChatFileKind.archive);
     expect(attachmentPath('c1', 'm1', 'Bil Elektrik (Nov).pdf'), 'c1/m1/Bil_Elektrik__Nov_.pdf');
     expect(
       attachmentPath('c1', 'm1', '../../etc/passwd'),

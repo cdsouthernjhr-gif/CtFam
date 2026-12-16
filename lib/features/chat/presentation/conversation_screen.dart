@@ -19,6 +19,7 @@ import '../../family/presentation/family_providers.dart';
 import '../data/chat_repository.dart';
 import '../domain/chat_logic.dart';
 import '../domain/chat_models.dart';
+import 'chat_download.dart';
 import 'chat_providers.dart';
 import 'chat_screen.dart';
 import 'message_bubble.dart';
@@ -150,14 +151,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
     switch (choice) {
       case 'doc' || 'gif':
-        final files = await FilePicker.pickFiles(
-          type: FileType.custom,
-          allowedExtensions: choice == 'gif' ? const ['gif'] : chatDocumentExtensions,
-        );
+        final files = choice == 'gif'
+            ? await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['gif'])
+            : await FilePicker.pickFiles(type: FileType.any);
         for (final f in files) {
           final mime = chatMimeForFileName(f.name);
+          if ((f.lengthSync() ?? 0) > maxBytesFor(mime)) {
+            reject(l10n.attachmentTooLarge(f.name, maxBytesFor(mime) ~/ (1024 * 1024)));
+            return;
+          }
           final bytes = await f.readAsBytes();
-          if (mime == null || bytes.length > maxBytesFor(mime)) {
+          if (bytes.isEmpty || bytes.length > maxBytesFor(mime)) {
             reject();
             return;
           }
@@ -170,7 +174,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         );
         if (v == null) return;
         final name = v.name.contains('.') ? v.name : '${v.name}.mp4';
-        final mime = chatMimeForFileName(name) ?? 'video/mp4';
+        final picked = chatMimeForFileName(name);
+        final mime = picked.startsWith('video/') ? picked : 'video/mp4';
         final size = await v.length();
         if (!mime.startsWith('video/') || size > maxVideoBytes) {
           reject(l10n.videoTooLarge);
@@ -185,8 +190,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         );
         if (img == null) return;
         final bytes = await img.readAsBytes();
-        final mime = chatMimeForFileName(img.name) ?? img.mimeType;
-        if (mime == null || !mime.startsWith('image/') || bytes.length > maxAttachmentBytes) {
+        final byName = chatMimeForFileName(img.name);
+        final mime = byName.startsWith('image/') ? byName : (img.mimeType ?? byName);
+        if (!mime.startsWith('image/') || bytes.length > maxAttachmentBytes) {
           reject();
           return;
         }
@@ -236,6 +242,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   Future<void> _actions(ChatMessage m, {required bool isMine, required bool canModerate, required bool isGroup}) async {
     final l10n = context.l10n;
     final canPin = !isGroup || canModerate;
+    final downloadable = m.attachments.where((a) => a.storagePath.isNotEmpty).toList();
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -267,6 +274,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   leading: Icon(m.pinnedAt == null ? Icons.push_pin_outlined : Icons.push_pin),
                   title: Text(m.pinnedAt == null ? l10n.pinMessage : l10n.unpinMessage),
                   onTap: () => Navigator.pop(ctx, 'pin'),
+                ),
+              if (downloadable.isNotEmpty)
+                ListTile(
+                  key: const Key('msg.download'),
+                  leading: const Icon(Icons.download_outlined),
+                  title: Text(l10n.chatDownload),
+                  subtitle: Text(
+                    downloadable.length == 1 ? downloadable.first.fileName : l10n.chatFilesCount(downloadable.length),
+                  ),
+                  onTap: () => Navigator.pop(ctx, 'download'),
                 ),
               if (isMine || canModerate)
                 ListTile(
@@ -312,6 +329,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         });
       case 'pin':
         await _guard(() => _ctrl.setPinned(m, pinned: m.pinnedAt == null));
+      case 'download':
+        await downloadChatFiles(context, ref, [
+          for (final a in downloadable) (path: a.storagePath, fileName: a.fileName, mimeType: a.mimeType),
+        ]);
       case 'select':
         setState(() => _selected.add(m.id));
       case 'attachments':

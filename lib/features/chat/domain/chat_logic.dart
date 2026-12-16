@@ -71,36 +71,107 @@ bool groupsWith(ChatMessage previous, ChatMessage next) =>
 
 bool isSameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// MIME type for a picked file name (only types the server accepts).
-String? chatMimeForFileName(String name) {
+/// MIME type for a picked file name. Every file can be sent: formats without
+/// a specific type below (and types a browser would run as a web page, such as
+/// HTML or SVG) go as `application/octet-stream`, so opening one only
+/// downloads it. Must stay within the server list `private.chat_mime_types()`.
+String chatMimeForFileName(String name) {
   final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
-  return switch (ext) {
-    'jpg' || 'jpeg' => 'image/jpeg',
-    'png' => 'image/png',
-    'webp' => 'image/webp',
-    'gif' => 'image/gif',
-    'mp4' => 'video/mp4',
-    '3gp' => 'video/3gpp',
-    'mov' => 'video/quicktime',
-    'webm' => 'video/webm',
-    'pdf' => 'application/pdf',
-    'txt' => 'text/plain',
-    'doc' => 'application/msword',
-    'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'xls' => 'application/vnd.ms-excel',
-    'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'ppt' => 'application/vnd.ms-powerpoint',
-    'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    _ => null,
-  };
+  return _chatMimes[ext] ?? octetStream;
 }
 
-const chatDocumentExtensions = ['pdf', 'txt', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'];
+const octetStream = 'application/octet-stream';
+
+const _chatMimes = {
+  'jpg': 'image/jpeg',
+  'jpeg': 'image/jpeg',
+  'png': 'image/png',
+  'webp': 'image/webp',
+  'gif': 'image/gif',
+  'heic': 'image/heic',
+  'heif': 'image/heif',
+  'bmp': 'image/bmp',
+  'mp4': 'video/mp4',
+  '3gp': 'video/3gpp',
+  'mov': 'video/quicktime',
+  'webm': 'video/webm',
+  'mkv': 'video/x-matroska',
+  'avi': 'video/x-msvideo',
+  'mpeg': 'video/mpeg',
+  'mpg': 'video/mpeg',
+  'mp3': 'audio/mpeg',
+  'm4a': 'audio/mp4',
+  'aac': 'audio/aac',
+  'ogg': 'audio/ogg',
+  'oga': 'audio/ogg',
+  'opus': 'audio/opus',
+  'wav': 'audio/wav',
+  'amr': 'audio/amr',
+  'flac': 'audio/flac',
+  'pdf': 'application/pdf',
+  'txt': 'text/plain',
+  'csv': 'text/csv',
+  'md': 'text/markdown',
+  'rtf': 'application/rtf',
+  'doc': 'application/msword',
+  'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'xls': 'application/vnd.ms-excel',
+  'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'ppt': 'application/vnd.ms-powerpoint',
+  'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'odt': 'application/vnd.oasis.opendocument.text',
+  'ods': 'application/vnd.oasis.opendocument.spreadsheet',
+  'odp': 'application/vnd.oasis.opendocument.presentation',
+  'epub': 'application/epub+zip',
+  'json': 'application/json',
+  'vcf': 'text/vcard',
+  'ics': 'text/calendar',
+  'zip': 'application/zip',
+  'rar': 'application/vnd.rar',
+  '7z': 'application/x-7z-compressed',
+  'gz': 'application/gzip',
+  'tar': 'application/x-tar',
+  'apk': 'application/vnd.android.package-archive',
+};
+
+/// Kind of file, for its icon.
+enum ChatFileKind { image, video, audio, pdf, document, spreadsheet, presentation, archive, app, other }
+
+ChatFileKind chatFileKind(String mimeType) {
+  if (mimeType.startsWith('image/')) return ChatFileKind.image;
+  if (mimeType.startsWith('video/')) return ChatFileKind.video;
+  if (mimeType.startsWith('audio/')) return ChatFileKind.audio;
+  if (mimeType == 'application/pdf') return ChatFileKind.pdf;
+  if (mimeType.contains('spreadsheet') || mimeType.contains('excel') || mimeType == 'text/csv') {
+    return ChatFileKind.spreadsheet;
+  }
+  if (mimeType.contains('presentation') || mimeType.contains('powerpoint')) return ChatFileKind.presentation;
+  if (mimeType.contains('word') ||
+      mimeType.contains('opendocument.text') ||
+      mimeType.startsWith('text/') ||
+      mimeType == 'application/rtf' ||
+      mimeType == 'application/epub+zip') {
+    return ChatFileKind.document;
+  }
+  if (const {
+    'application/zip',
+    'application/vnd.rar',
+    'application/x-7z-compressed',
+    'application/gzip',
+    'application/x-tar',
+  }.contains(mimeType)) {
+    return ChatFileKind.archive;
+  }
+  if (mimeType == 'application/vnd.android.package-archive') return ChatFileKind.app;
+  return ChatFileKind.other;
+}
+
 const maxAttachmentBytes = 10 * 1024 * 1024;
 const maxVideoBytes = 50 * 1024 * 1024;
 
-/// Size limit for one attachment of [mimeType] (videos 50 MB, others 10 MB).
-int maxBytesFor(String mimeType) => mimeType.startsWith('video/') ? maxVideoBytes : maxAttachmentBytes;
+/// Size limit for one attachment of [mimeType] (videos and audio 50 MB, others 10 MB).
+int maxBytesFor(String mimeType) =>
+    mimeType.startsWith('video/') || mimeType.startsWith('audio/') ? maxVideoBytes : maxAttachmentBytes;
 
 /// Storage object name: {conversation}/{message}/{sanitised file name}.
 String attachmentPath(String conversationId, String messageId, String fileName) {

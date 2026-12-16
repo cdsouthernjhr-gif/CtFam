@@ -11,6 +11,7 @@ import '../../family/presentation/family_providers.dart';
 import '../data/chat_repository.dart';
 import '../domain/chat_logic.dart';
 import '../domain/chat_models.dart';
+import 'chat_download.dart';
 import 'chat_providers.dart';
 import 'chat_video_screen.dart';
 
@@ -85,6 +86,16 @@ class _ChatMediaScreenState extends ConsumerState<ChatMediaScreen> {
         actions: [
           if (_picked.isNotEmpty)
             IconButton(
+              key: const Key('media.downloadSelected'),
+              tooltip: l10n.chatDownload,
+              icon: const Icon(Icons.download_outlined),
+              onPressed: () => downloadChatFiles(context, ref, [
+                for (final i in media.value ?? const <ChatMediaItem>[])
+                  if (_picked.contains(i.id)) (path: i.storagePath, fileName: i.fileName, mimeType: i.mimeType),
+              ]),
+            ),
+          if (_picked.isNotEmpty)
+            IconButton(
               key: const Key('media.delete'),
               tooltip: l10n.actionDelete,
               icon: const Icon(Icons.delete_outline),
@@ -141,7 +152,7 @@ class _ChatMediaScreenState extends ConsumerState<ChatMediaScreen> {
                           : ColoredBox(
                               color: i.isVideo ? Colors.black87 : theme.colorScheme.surfaceContainerHighest,
                               child: Icon(
-                                i.isVideo ? Icons.play_circle_fill : Icons.insert_drive_file_outlined,
+                                i.isVideo ? Icons.play_circle_fill : chatFileIcon(i.mimeType),
                                 color: i.isVideo ? Colors.white : theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
@@ -155,12 +166,24 @@ class _ChatMediaScreenState extends ConsumerState<ChatMediaScreen> {
                       context.formatDate(i.createdAt),
                     ].join(' · '),
                   ),
-                  trailing: canDelete(i)
-                      ? Checkbox(
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        key: ValueKey('media.download-${i.id}'),
+                        tooltip: l10n.chatDownload,
+                        icon: const Icon(Icons.download_outlined),
+                        onPressed: () => downloadChatFiles(context, ref, [
+                          (path: i.storagePath, fileName: i.fileName, mimeType: i.mimeType),
+                        ]),
+                      ),
+                      if (canDelete(i))
+                        Checkbox(
                           value: _picked.contains(i.id),
                           onChanged: (v) => setState(() => v! ? _picked.add(i.id) : _picked.remove(i.id)),
-                        )
-                      : null,
+                        ),
+                    ],
+                  ),
                   onTap: i.isVideo
                       ? () => Navigator.of(context).push(
                           MaterialPageRoute<void>(

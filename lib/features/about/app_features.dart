@@ -143,6 +143,16 @@ const appFeatureAreas = <FeatureArea>[
       'Butang "Tambah ahli" kumpulan sentiasa ada (juga dalam menu ⋮), dengan penjelasan jika semua sudah ahli',
       'Group "Add members" always shown (also in the ⋮ menu), explaining when everyone is already in',
     ),
+    AppFeature(
+      '0.10.7',
+      'Muat turun gambar, video dan fail chat ke telefon (menu mesej, Media & fail, skrin video)',
+      'Download chat photos, videos and files to the phone (message menu, Media & files, video screen)',
+    ),
+    AppFeature(
+      '0.10.7',
+      'Hantar semua jenis fail: audio, zip/rar, APK, OpenDocument, kenalan dan lain-lain',
+      'Send any kind of file: audio, zip/rar, APK, OpenDocument, contacts and more',
+    ),
   ]),
   FeatureArea(Icons.notifications_outlined, 'Notifikasi', 'Notifications', [
     AppFeature('0.4.0', 'Notifikasi push dan peti notifikasi dalam aplikasi', 'Push notifications and an in-app inbox'),

@@ -3,7 +3,7 @@ description: "FamilySync - private family chat, shared to-do lists and calendar.
 publish_to: 'none'
 
 # versionName+versionCode. Bump the build number for every release upload.
-version: 0.10.6+36
+version: 0.10.7+37
 
 environment:
   sdk: ^3.14.0

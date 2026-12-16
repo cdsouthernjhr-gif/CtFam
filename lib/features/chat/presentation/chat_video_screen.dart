@@ -5,6 +5,8 @@ import 'package:video_player/video_player.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../family/presentation/family_providers.dart';
 import '../data/chat_repository.dart';
+import '../domain/chat_logic.dart';
+import 'chat_download.dart';
 
 /// Plays a chat video (streamed from a short-lived signed link).
 class ChatVideoScreen extends ConsumerStatefulWidget {
@@ -60,6 +62,16 @@ class _ChatVideoScreenState extends ConsumerState<ChatVideoScreen> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         title: Text(widget.title, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            key: const Key('video.download'),
+            tooltip: context.l10n.chatDownload,
+            icon: const Icon(Icons.download_outlined),
+            onPressed: () => downloadChatFiles(context, ref, [
+              (path: widget.path, fileName: widget.title, mimeType: chatMimeForFileName(widget.title)),
+            ]),
+          ),
+        ],
       ),
       body: _error != null
           ? Center(
