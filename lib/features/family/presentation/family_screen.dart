@@ -91,6 +91,12 @@ class FamilyScreen extends ConsumerWidget {
               onPressed: () => showAnnouncementSheet(context, ref, familyId: familyId),
             ),
           IconButton(
+            key: const Key('family.expenses'),
+            tooltip: l10n.expensesTitle,
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            onPressed: () => context.push(Routes.expenses),
+          ),
+          IconButton(
             key: const Key('family.collections'),
             tooltip: l10n.collectionsTitle,
             icon: const Icon(Icons.payments_outlined),

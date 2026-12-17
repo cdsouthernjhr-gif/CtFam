@@ -23,6 +23,9 @@ abstract final class Routes {
   static const memories = '$familyTree/memories';
   static const collections = '/collections';
   static String collection(String id) => '$collections/$id';
+  static const expenses = '/expenses';
+  static const expenseBalances = '/expenses/balances';
+  static const expenseSettings = '/expenses/settings';
 
   // Bottom navigation branches
   static const home = '/home';

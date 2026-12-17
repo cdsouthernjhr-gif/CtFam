@@ -2302,5 +2302,232 @@
         "type": "String"
       }
     }
-  }
+  },
+  "imgEditTitle": "Edit gambar",
+  "imgEditDone": "Siap",
+  "imgEditCrop": "Potong",
+  "imgEditAdjust": "Laras",
+  "imgEditFilters": "Penapis",
+  "imgEditRotate": "Putar 90°",
+  "imgEditFlip": "Balikkan",
+  "imgEditReset": "Set semula",
+  "imgEditZoom": "Zum",
+  "imgEditAspectOriginal": "Asal",
+  "imgEditHint": "Cubit untuk zum, seret untuk alih, ketik dua kali untuk set semula",
+  "imgEditBrightness": "Kecerahan",
+  "imgEditContrast": "Kontras",
+  "imgEditSaturation": "Warna",
+  "imgEditFilterNone": "Tiada",
+  "imgEditFilterMono": "Hitam putih",
+  "imgEditFilterSepia": "Sepia",
+  "imgEditFilterWarm": "Hangat",
+  "imgEditFilterCool": "Sejuk",
+  "imgEditFilterVivid": "Terang",
+  "imgEditDiscardTitle": "Buang perubahan pada gambar ini?",
+  "imgEditFailed": "Gambar tidak dapat disimpan. Cuba lagi.",
+  "imgEditCannotOpen": "Gambar ini tidak dapat diedit. Tekan Siap untuk guna gambar asal.",
+  "expensesTitle": "Belanja Keluarga",
+  "expAdd": "Tambah belanja",
+  "expEditTitle": "Ubah belanja",
+  "expEdit": "Ubah",
+  "expAddReceipt": "Tambah resit",
+  "expAllSettled": "Tiada hutang — semua sudah selesai 🎉",
+  "expBalancesTitle": "Siapa berhutang",
+  "expBalancesHint": "Dikira daripada belanja keluarga yang dibahagikan, selepas bayaran balik direkodkan. App ini hanya merekod; ia tidak memindahkan wang.",
+  "expBudgetClearHint": "Kosongkan untuk membuang bajet",
+  "expBudgetFor": "Bajet: {category}",
+  "@expBudgetFor": {
+    "placeholders": {
+      "category": {}
+    }
+  },
+  "expBudgetLeft": "Baki {amount}",
+  "@expBudgetLeft": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "expBudgetMonthly": "Bajet sebulan",
+  "expBudgetTotal": "Jumlah bajet sebulan: {amount}",
+  "@expBudgetTotal": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "expBudgets": "Bajet",
+  "expBudgetsAdminOnly": "Bajet bulanan bagi belanja keluarga. Hanya pemilik atau admin boleh menetapkannya.",
+  "expBudgetsHint": "Bajet bulanan bagi belanja keluarga. Semua ahli dimaklumkan apabila belanja mencecah 80% dan 100%.",
+  "expBudgetsThisMonth": "Bajet bulan ini",
+  "expCatFood": "Dapur & makanan",
+  "expCatBills": "Bil & utiliti",
+  "expCatEducation": "Pendidikan",
+  "expCatHealth": "Kesihatan",
+  "expCatTransport": "Kenderaan & pengangkutan",
+  "expCatCharity": "Sedekah & zakat",
+  "expCatOther": "Lain-lain",
+  "expCategories": "Kategori",
+  "expCategoriesAdminOnly": "Belum ada kategori sendiri. Pemilik atau admin boleh menambahnya.",
+  "expCategoriesBuiltin": "Kategori sedia ada",
+  "expCategoriesNone": "Belum ada. Tambah kategori seperti \"Kucing\" atau \"Rumah sewa\".",
+  "expCategoriesOwn": "Kategori keluarga",
+  "expCategory": "Kategori",
+  "expCategoryAdd": "Tambah kategori",
+  "expCategoryEdit": "Ubah kategori",
+  "expCategoryName": "Nama kategori",
+  "expCategoryDeleteTitle": "Buang kategori \"{name}\"?",
+  "@expCategoryDeleteTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "expCategoryDeleteMessage": "Belanja lama kekal dalam kategori ini. Bajetnya dibuang dan belanja berulangnya dihentikan.",
+  "expColAmount": "Jumlah (RM)",
+  "expColDate": "Tarikh",
+  "expColType": "Jenis",
+  "expCollectionSpend": "Kutipan: {title}",
+  "@expCollectionSpend": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "expDeleteTitle": "Padam belanja ini?",
+  "expDeleteMessage": "Belanja ini, pembahagiannya dan resitnya akan dipadam.",
+  "expDeleted": "Belanja dipadam.",
+  "expDescription": "Perkara",
+  "expDescriptionHint": "Contoh: Barang dapur, Bil elektrik",
+  "expEmptyTitle": "Tiada belanja bulan ini",
+  "expEmptyBody": "Tekan \"Tambah belanja\" untuk merekod perbelanjaan keluarga atau peribadi.",
+  "expExport": "Eksport",
+  "expExportCsv": "Eksport CSV (Excel)",
+  "expExportPdf": "Eksport PDF",
+  "expExportEmpty": "Tiada belanja untuk dieksport bagi bulan ini.",
+  "expExported": "Disimpan: {file}",
+  "@expExported": {
+    "placeholders": {
+      "file": {}
+    }
+  },
+  "expFromCollections": "Daripada kutipan",
+  "expIncludeCollections": "Termasuk belanja kutipan",
+  "expMoreCategories": "{count} kategori lagi",
+  "@expMoreCategories": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expNextMonth": "Bulan berikutnya",
+  "expPrevMonth": "Bulan sebelumnya",
+  "expNextOn": "Seterusnya: {date}",
+  "@expNextOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "expNoBudget": "Tiada bajet",
+  "expNoneThisMonth": "Belum ada belanja bulan ini.",
+  "expOverBudget": "Melebihi bajet sebanyak {amount}",
+  "@expOverBudget": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "expOwes": "{from} berhutang kepada {to}",
+  "@expOwes": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "expPaidBack": "{from} membayar balik kepada {to}",
+  "@expPaidBack": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "expPaidBy": "Dibayar oleh",
+  "expPaidByName": "Dibayar oleh {name}",
+  "@expPaidByName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "expPaidFirst": "Membayar dahulu",
+  "expPaused": "Dihentikan sementara",
+  "expPdfTitle": "Belanja Keluarga — {month}",
+  "@expPdfTitle": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "expPdfSummary": "Ringkasan ikut kategori",
+  "expPdfList": "Senarai belanja",
+  "expPdfTotal": "Jumlah",
+  "expPerMonth": "{amount} sebulan",
+  "@expPerMonth": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "expReceipts": "Resit (sehingga 3)",
+  "expReceiptsHint": "Anda boleh potong, zum dan laraskan gambar resit sebelum disimpan.",
+  "expRecordedBy": "Direkod oleh {name}",
+  "@expRecordedBy": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "expRecurring": "Berulang",
+  "expRecurringTab": "Berulang",
+  "expRecurringDeleteTitle": "Buang belanja berulang ini?",
+  "expRecurringDeleteMessage": "Ia tidak akan direkod lagi. Belanja yang sudah direkod kekal.",
+  "expRecurringHint": "Belanja berulang direkod secara automatik pada tarikhnya (sekitar 8:25 pagi). Untuk menambah, pilih \"Ulang\" semasa menambah belanja.",
+  "expRecurringNone": "Tiada belanja berulang",
+  "expRecurringSaved": "Belanja berulang disimpan.",
+  "expRepeat": "Ulang",
+  "expRepeatNone": "Tidak berulang",
+  "expRepeatWeekly": "Setiap minggu",
+  "expRepeatMonthly": "Setiap bulan",
+  "expRepeatYearly": "Setiap tahun",
+  "expRepeatStarts": "Tarikh pertama",
+  "expRepeatHint": "Direkod automatik pada setiap tarikh. Pembahagian dan resit tidak disertakan bagi belanja berulang.",
+  "expSaved": "Belanja disimpan.",
+  "expScopeAll": "Semua",
+  "expScopeFamily": "Keluarga",
+  "expScopePersonal": "Peribadi",
+  "expScopeFamilyLong": "Belanja keluarga",
+  "expScopePersonalLong": "Belanja peribadi",
+  "expScopeFamilyHint": "Semua ahli keluarga nampak belanja ini dan ia dikira dalam bajet.",
+  "expScopePersonalHint": "Hanya anda nampak belanja ini — admin juga tidak.",
+  "expSettingsTitle": "Bajet & kategori",
+  "expSettle": "Selesaikan",
+  "expSettleTitle": "Rekod bayaran balik",
+  "expSettleMessage": "{from} membayar balik kepada {to}:",
+  "@expSettleMessage": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "expSettleTooMuch": "Lebih daripada jumlah hutang",
+  "expSettled": "Bayaran balik direkodkan.",
+  "expSettlementHistory": "Sejarah bayaran balik",
+  "expSettlementDeleteTitle": "Padam rekod bayaran balik?",
+  "expSettlementDeleteMessage": "Hutang akan dikira semula tanpa bayaran ini.",
+  "expSplit": "Dibahagikan",
+  "expSplitBetween": "Dibahagikan antara",
+  "expSplitDone": "Semua sudah dibahagikan",
+  "expSplitEvenly": "Bahagi sama rata",
+  "expSplitHint": "Ahli lain akan berhutang bahagian mereka kepada orang yang membayar.",
+  "expSplitLeft": "Belum dibahagi: {amount}",
+  "@expSplitLeft": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "expSplitMismatch": "Jumlah bahagian mesti sama dengan jumlah belanja.",
+  "expSplitToggle": "Bahagikan antara ahli",
+  "expTrend": "6 bulan terakhir"
 }

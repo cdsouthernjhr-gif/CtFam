@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/image_edit/image_editor_screen.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/l10n_ext.dart';
@@ -82,8 +83,11 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       if (mounted) context.showMessage(context.l10n.errorStorageRejected, error: true);
       return;
     }
+    if (!mounted) return;
+    final edited = await showImageEditor(context, bytes, type, maxSide: 1024);
+    if (edited == null) return;
     await _guard(
-      () => ref.read(familyRepositoryProvider).uploadFamilyImage(widget.family.id, bytes, type),
+      () => ref.read(familyRepositoryProvider).uploadFamilyImage(widget.family.id, edited.$1, edited.$2),
       success: mounted ? context.l10n.saved : null,
     );
   }

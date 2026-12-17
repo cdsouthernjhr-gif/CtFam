@@ -15,6 +15,7 @@ IconData notificationIcon(String type) => switch (type) {
   'family_event' => Icons.event_outlined,
   'announcement' => Icons.campaign_outlined,
   'collection' => Icons.payments_outlined,
+  'expense' => Icons.account_balance_wallet_outlined,
   _ => Icons.notifications_none,
 };
 

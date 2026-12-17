@@ -108,6 +108,8 @@ String? safeNotificationRoute(Object? raw) {
     '/family-tree/memories',
     '/family-links',
     '/collections',
+    '/expenses',
+    '/expenses/balances',
   };
   if (fixed.contains(raw)) return raw;
   final parts = raw.split('/');

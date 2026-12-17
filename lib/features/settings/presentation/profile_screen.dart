@@ -4,6 +4,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../../core/image_edit/image_edit_ops.dart' show CropAspect;
+import '../../../core/image_edit/image_editor_screen.dart';
 import '../../../core/offline/sync_engine.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
@@ -83,8 +85,13 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
       if (mounted) context.showMessage(l10n.errorStorageRejected, error: true);
       return;
     }
+    if (!mounted) return;
+    final edited = await showImageEditor(context, bytes, type, initialAspect: CropAspect.square, maxSide: 512);
+    if (edited == null) return;
     await _guard(() async {
-      await ref.read(profileRepositoryProvider).uploadAvatar(bytes, type, previousPath: widget.profile.avatarPath);
+      await ref
+          .read(profileRepositoryProvider)
+          .uploadAvatar(edited.$1, edited.$2, previousPath: widget.profile.avatarPath);
       ref.invalidate(myProfileProvider);
     }, success: l10n.saved);
   }

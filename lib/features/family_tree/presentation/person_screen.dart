@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/image_edit/image_edit_ops.dart' show CropAspect;
 import '../../../core/router/routes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
@@ -411,7 +412,7 @@ class _PersonPhotoState extends ConsumerState<_PersonPhoto> {
         setState(() => _busy = true);
         await repo.removePersonPhoto(widget.person);
       } else {
-        final picked = await pickTreeImage(context, action);
+        final picked = await pickTreeImage(context, action, aspect: CropAspect.square);
         if (picked == null) return;
         setState(() => _busy = true);
         await repo.setPersonPhoto(widget.person, picked.$1, picked.$2);

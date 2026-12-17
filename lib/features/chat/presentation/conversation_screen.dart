@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/image_edit/image_editor_screen.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -189,12 +190,27 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           imageQuality: 80,
         );
         if (img == null) return;
-        final bytes = await img.readAsBytes();
+        var bytes = await img.readAsBytes();
         final byName = chatMimeForFileName(img.name);
-        final mime = byName.startsWith('image/') ? byName : (img.mimeType ?? byName);
+        var mime = byName.startsWith('image/') ? byName : (img.mimeType ?? byName);
         if (!mime.startsWith('image/') || bytes.length > maxAttachmentBytes) {
           reject();
           return;
+        }
+        var fileName = img.name;
+        if (mime != 'image/gif') {
+          if (!mounted) return;
+          final edited = await showImageEditor(context, bytes, mime, maxSide: 1920);
+          if (edited == null) return;
+          if (!identical(edited.$1, bytes)) {
+            (bytes, mime) = edited;
+            final base = fileName.contains('.') ? fileName.substring(0, fileName.lastIndexOf('.')) : fileName;
+            fileName = '$base.${mime == 'image/png' ? 'png' : 'jpg'}';
+          }
+          if (bytes.length > maxAttachmentBytes) {
+            reject();
+            return;
+          }
         }
         int? width, height;
         try {
@@ -205,7 +221,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         } catch (_) {
           // Dimensions are optional (layout hint only).
         }
-        uploads.add(PendingUpload(fileName: img.name, mimeType: mime, bytes: bytes, width: width, height: height));
+        uploads.add(PendingUpload(fileName: fileName, mimeType: mime, bytes: bytes, width: width, height: height));
     }
     await _sendUploads(uploads);
   }

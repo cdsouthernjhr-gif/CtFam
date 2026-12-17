@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/image_edit/image_edit_ops.dart';
+import '../../../core/image_edit/image_editor_screen.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../family/presentation/family_providers.dart';
 import '../../settings/data/profile_repository.dart';
@@ -43,8 +45,14 @@ Future<PhotoAction?> choosePhotoAction(BuildContext context, {required bool hasP
   );
 }
 
-/// Picks and checks an image (JPEG/PNG/WebP, ≤ 5 MB after resizing).
-Future<(Uint8List, String)?> pickTreeImage(BuildContext context, PhotoAction action, {double maxWidth = 1024}) async {
+/// Picks an image, opens the photo editor (crop, zoom, rotate, colour) and
+/// checks the result (JPEG/PNG/WebP, ≤ 5 MB). Null when cancelled.
+Future<(Uint8List, String)?> pickTreeImage(
+  BuildContext context,
+  PhotoAction action, {
+  double maxWidth = 1024,
+  CropAspect aspect = CropAspect.original,
+}) async {
   final file = await ImagePicker().pickImage(
     source: action == PhotoAction.camera ? ImageSource.camera : ImageSource.gallery,
     maxWidth: maxWidth,
@@ -57,7 +65,14 @@ Future<(Uint8List, String)?> pickTreeImage(BuildContext context, PhotoAction act
     if (context.mounted) context.showMessage(context.l10n.errorStorageRejected, error: true);
     return null;
   }
-  return (bytes, type);
+  if (!context.mounted) return null;
+  final edited = await showImageEditor(context, bytes, type, initialAspect: aspect, maxSide: maxWidth.round());
+  if (edited == null) return null;
+  if (edited.$1.lengthInBytes > maxImageBytes) {
+    if (context.mounted) context.showMessage(context.l10n.errorStorageRejected, error: true);
+    return null;
+  }
+  return edited;
 }
 
 /// Rectangular image from the private tree bucket (signed URL).

@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.12.0] - 2026-12-19: Family expenses, photo editor
+
+### Added
+- **Family expenses (Belanja Keluarga)**, from the wallet button on the Family tab:
+  - Each expense is either **family** (every member sees it and it counts towards budgets) or
+    **personal** (only its recorder sees it — not even owners/admins).
+  - Built-in categories (groceries & food, bills & utilities, education, health, vehicle & transport,
+    charity & zakat, other) plus the family's own categories with an icon (owners/admins).
+  - Month view: total with a donut chart by category, budget bars, a 6-month trend and the list by
+    day; filter All / Family / Personal; optionally include money spent from collections (kutipan).
+  - **Monthly budget per category** (owners/admins); every member is notified once when family
+    spending reaches 80% and again at 100%.
+  - **Split** a family expense between members (evenly or custom amounts): balances show who owes
+    whom, and either person (or an admin) records a payback; both are notified.
+  - Up to **3 receipt photos** per expense; **recurring expenses** (weekly, monthly, yearly) are
+    recorded automatically each morning; **export** a month as PDF or CSV (Excel).
+  - The recorder or an owner/admin edits and deletes a family expense; personal ones only by their
+    recorder.
+- **Photo editor** whenever a photo is attached (chat, To-Do, collections, expenses receipts, photos
+  by year, family-tree photos, profile photo and cover, family and group photos): crop with frame
+  shapes (original, 1:1, 4:3, 3:4, 16:9, 9:16), pinch or slider zoom, rotate, flip, brightness,
+  contrast, colour and six filters. Unchanged photos are sent as they are.
+
+### Database
+- Migration `20261219000100_expenses`: tables `expense_categories`, `expenses`, `expense_shares`,
+  `expense_settlements`, `expense_budgets`, `expense_recurring` (RLS: family members; personal rows
+  only for their recorder), private bucket `expense-receipts` (5 MB, JPEG/PNG/WebP), notification
+  type `expense`, RPCs `save_expense`, `delete_expense`, `save_expense_category`,
+  `delete_expense_category`, `set_expense_budget`, `record_expense_settlement`,
+  `delete_expense_settlement`, `expense_balances`, `save_recurring_expense`,
+  `delete_recurring_expense`, daily `dispatch_recurring_expenses` (pg_cron).
+
 ## [0.11.0] - 2026-12-18: Photos by year
 
 ### Added

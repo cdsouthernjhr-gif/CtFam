@@ -6,6 +6,9 @@ import '../../features/about/about_screen.dart';
 import '../../features/authentication/presentation/auth_screens.dart';
 import '../../features/authentication/presentation/verify_code_screen.dart';
 import '../../features/collections/presentation/collections_screen.dart';
+import '../../features/expenses/presentation/expense_balances_screen.dart';
+import '../../features/expenses/presentation/expense_settings_screen.dart';
+import '../../features/expenses/presentation/expenses_screen.dart';
 import '../../features/calendar/presentation/calendar_screen.dart';
 import '../../features/calendar/presentation/event_detail_screen.dart';
 import '../../features/calendar/presentation/event_form_screen.dart';
@@ -151,6 +154,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: ':collectionId',
             builder: (_, state) => CollectionScreen(collectionId: state.pathParameters['collectionId']!),
           ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.expenses,
+        builder: (_, _) => const ExpensesScreen(),
+        routes: [
+          GoRoute(path: 'balances', builder: (_, _) => const ExpenseBalancesScreen()),
+          GoRoute(path: 'settings', builder: (_, _) => const ExpenseSettingsScreen()),
         ],
       ),
       GoRoute(

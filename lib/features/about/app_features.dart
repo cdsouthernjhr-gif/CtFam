@@ -279,6 +279,33 @@ const appFeatureAreas = <FeatureArea>[
       'Reminders to those who still owe; can be shared with the clan',
     ),
   ]),
+  FeatureArea(Icons.account_balance_wallet_outlined, 'Belanja Keluarga', 'Family expenses', [
+    AppFeature(
+      '0.12.0',
+      'Rekod belanja keluarga (semua ahli nampak) atau peribadi (hanya anda nampak)',
+      'Record family expenses (every member sees them) or personal ones (only you see them)',
+    ),
+    AppFeature(
+      '0.12.0',
+      'Kategori sedia ada dan kategori keluarga sendiri; carta bulanan dan trend 6 bulan',
+      'Built-in and family categories; monthly chart and 6-month trend',
+    ),
+    AppFeature(
+      '0.12.0',
+      'Bajet bulanan setiap kategori dengan amaran pada 80% dan 100%',
+      'A monthly budget per category with alerts at 80% and 100%',
+    ),
+    AppFeature(
+      '0.12.0',
+      'Bahagi belanja antara ahli: siapa berhutang kepada siapa dan rekod bayaran balik',
+      'Split an expense between members: who owes whom, and recording paybacks',
+    ),
+    AppFeature(
+      '0.12.0',
+      'Resit (sehingga 3), belanja berulang automatik, eksport PDF/CSV dan belanja kutipan',
+      'Receipts (up to 3), automatic recurring expenses, PDF/CSV export and collection spending',
+    ),
+  ]),
   FeatureArea(Icons.cloud_off_outlined, 'Luar talian', 'Offline', [
     AppFeature('0.6.0', 'Data terakhir boleh dilihat tanpa internet', 'Last data can be viewed without internet'),
     AppFeature(
@@ -297,6 +324,11 @@ const appFeatureAreas = <FeatureArea>[
       '0.10.3',
       '8 tema warna aplikasi, termasuk "Ikut wallpaper"',
       '8 app colour themes, including "From wallpaper"',
+    ),
+    AppFeature(
+      '0.12.0',
+      'Edit gambar sebelum dihantar atau disimpan: potong, zum, putar, balikkan, kecerahan, kontras, warna dan penapis',
+      'Edit a photo before it is sent or saved: crop, zoom, rotate, flip, brightness, contrast, colour and filters',
     ),
   ]),
 ];

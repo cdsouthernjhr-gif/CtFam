@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/image_edit/image_edit_ops.dart' show CropAspect;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../core/widgets/profile_banner.dart';
@@ -164,7 +165,12 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
                               setState(() => _cover = null);
                               return;
                             }
-                            final picked = await pickTreeImage(context, action, maxWidth: 1600);
+                            final picked = await pickTreeImage(
+                              context,
+                              action,
+                              maxWidth: 1600,
+                              aspect: CropAspect.wide169,
+                            );
                             if (picked == null) return;
                             await _run(() => repo.setCover(picked.$1, picked.$2, previousPath: _cover));
                             final fresh = await ref.read(myProfileProvider.future);

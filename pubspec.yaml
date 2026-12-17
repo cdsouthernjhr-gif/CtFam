@@ -3,7 +3,7 @@ description: "FamilySync - private family chat, shared to-do lists and calendar.
 publish_to: 'none'
 
 # versionName+versionCode. Bump the build number for every release upload.
-version: 0.11.0+38
+version: 0.12.0+39
 
 environment:
   sdk: ^3.14.0
@@ -25,6 +25,7 @@ dependencies:
   go_router: 18.1.4
   intl: 0.20.3
   qr_flutter: 4.1.0
+  image: 4.13.1
   image_picker: 1.2.4
   share_plus: 13.3.1
   uuid: 4.6.0
