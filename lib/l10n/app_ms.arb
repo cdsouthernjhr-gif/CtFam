@@ -2167,5 +2167,140 @@
         "type": "int"
       }
     }
+  },
+  "lifeTitle": "Gambar ikut tahun",
+  "lifeTitleOf": "Gambar {name}",
+  "lifeAdd": "Tambah gambar",
+  "lifeAddTitle": "Tambah gambar ikut tahun",
+  "lifeEditTitle": "Sunting gambar",
+  "lifeDecade": "{decade}-an",
+  "lifeAge": "Umur {age}",
+  "lifeAgeRange": "Umur {from}–{to}",
+  "lifeAlsoIn": "Bersama: {names}",
+  "lifeCaption": "Keterangan (pilihan)",
+  "lifeCaptionHint": "Cth: Hari Raya di kampung",
+  "lifeWhenLabel": "Bila gambar ini diambil?",
+  "lifePrecisionDecade": "Sekitar dekad",
+  "lifePrecisionYear": "Tahun",
+  "lifePrecisionDay": "Tarikh penuh",
+  "lifePickDate": "Pilih tarikh",
+  "lifeWhoIsIn": "Siapa dalam gambar ini?",
+  "lifeTagPeople": "Tandakan orang",
+  "lifeSearchPeople": "Cari nama",
+  "lifeTagSomeone": "Tandakan sekurang-kurangnya seorang dalam gambar.",
+  "lifeTagYourself": "Anda hanya boleh menambah gambar yang ada diri anda. Tandakan diri anda (pentadbir boleh menambah gambar sesiapa).",
+  "lifeSaved": "Gambar disimpan",
+  "lifeEmpty": "Belum ada gambar ikut tahun",
+  "lifeEmptyHint": "Tambah gambar dari kecil hingga sekarang dan tandakan tahunnya.",
+  "lifeSeeAll": "Lihat semua ({count})",
+  "lifeSetMainPhoto": "Jadikan gambar utama",
+  "lifeMainPhotoSet": "Gambar utama ditukar",
+  "lifeUntag": "Buang tanda orang ini",
+  "lifeUntagMe": "Buang tanda saya",
+  "lifeUntagTitle": "Buang tanda?",
+  "lifeUntagBody": "{name} tidak lagi ditandakan dalam gambar ini. Gambar kekal untuk orang lain.",
+  "lifeDeleteTitle": "Padam gambar?",
+  "lifeDeleteBody": "Gambar ini dipadam untuk semua orang yang ditandakan dan tidak boleh dipulihkan. Muat turun dahulu jika mahu menyimpannya.",
+  "lifeSlideshow": "Tayangan Membesar",
+  "lifeSlideshowOf": "{name} membesar",
+  "lifeThenNow": "Dulu & Kini",
+  "lifeThen": "Dulu",
+  "lifeNow": "Kini",
+  "lifeNowChip": "Gambar utama",
+  "lifeMemories": "Kenangan",
+  "lifeNoMemories": "Tiada kenangan hari ini",
+  "lifeNoMemoriesHint": "Gambar dengan tarikh penuh akan muncul di sini pada hari yang sama setiap tahun, dan gambar 10, 20, 30… tahun lalu juga.",
+  "lifeOnThisDay": "Pada hari ini, tahun-tahun lalu",
+  "lifeRoundYears": "10, 20, 30… tahun lalu",
+  "lifeYearsAgo": "{years} tahun lalu",
+  "lifeTreeByYear": "Salasilah ikut tahun",
+  "lifeTreeInYear": "Keluarga pada tahun {year}",
+  "lifeYearBack": "Tahun sebelumnya",
+  "lifeYearForward": "Tahun berikutnya",
+  "lifeNotBornYet": "Belum lahir",
+  "lifePdfWhichPhotos": "Gambar yang dicetak",
+  "lifePdfMainPhotos": "Gambar utama (semasa)",
+  "lifePdfAround": "Gambar sekitar {when}",
+  "errorLimitReached": "Had gambar untuk orang ini sudah dicapai (300).",
+  "errorLastTag": "Ini satu-satunya orang dalam gambar. Minta pemuat naik atau pentadbir memadam gambar ini.",
+  "@lifeTitleOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@lifeDecade": {
+    "placeholders": {
+      "decade": {
+        "type": "int"
+      }
+    }
+  },
+  "@lifeAge": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "@lifeAgeRange": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "@lifeAlsoIn": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "@lifeSeeAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@lifeUntagBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@lifeSlideshowOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@lifeYearsAgo": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "@lifeTreeInYear": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "@lifePdfAround": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
   }
 }

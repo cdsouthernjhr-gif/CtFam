@@ -14,7 +14,10 @@ import '../../family/presentation/family_providers.dart';
 import '../../../shared/providers/session_controller.dart';
 import '../data/tree_repository.dart';
 import '../domain/tree_models.dart';
+import '../domain/life_photos.dart';
 import 'birthday_tile.dart';
+import 'life_photo_providers.dart';
+import 'life_photo_widgets.dart';
 import 'person_screen.dart';
 import 'tree_photo.dart';
 import 'tree_providers.dart';
@@ -45,6 +48,10 @@ class _PersonSpinDialogState extends ConsumerState<PersonSpinDialog> with Single
   late final AnimationController _spin = AnimationController(vsync: this, duration: PersonSpinDialog.turn);
   var _stopped = false;
   var _started = false;
+
+  /// Photo by year shown on the front (null = the record's main photo).
+  String? _eraId;
+  var _eraChosen = false;
 
   @override
   void didChangeDependencies() {
@@ -93,6 +100,14 @@ class _PersonSpinDialogState extends ConsumerState<PersonSpinDialog> with Single
     final l10n = context.l10n;
     final size = MediaQuery.sizeOf(context);
     final cardW = math.min(240.0, size.width * 0.62);
+    final familyId = ref.watch(activeFamilyIdProvider) ?? '';
+    final eras = ref.watch(lifeAlbumOrEmptyProvider(familyId)).of(widget.person.id);
+    if (!_eraChosen) {
+      // In "tree by year" the card opens on the photo closest to that year.
+      final year = ref.watch(treeYearProvider);
+      _eraId = year == null ? null : ref.read(lifeAlbumOrEmptyProvider(familyId)).nearest(widget.person.id, year)?.id;
+    }
+    final era = eras.where((p) => p.id == _eraId).firstOrNull;
     return Dialog(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
@@ -134,12 +149,54 @@ class _PersonSpinDialogState extends ConsumerState<PersonSpinDialog> with Single
                               transform: Matrix4.rotationY(math.pi), // keep the back readable
                               child: _Back(person: widget.person, width: cardW, theme: _memberTheme()),
                             )
-                          : _Front(person: widget.person, width: cardW),
+                          : _Front(
+                              person: widget.person,
+                              width: cardW,
+                              era: era,
+                              eraLabel: era == null ? null : lifeCaptionLine(l10n, era, widget.person),
+                            ),
                     );
                   },
                 ),
               ),
             ),
+            if (eras.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  key: const Key('spin-eras'),
+                  scrollDirection: Axis.horizontal,
+                  shrinkWrap: true,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(l10n.lifeNowChip),
+                        selected: era == null,
+                        onSelected: (_) => setState(() {
+                          _eraChosen = true;
+                          _eraId = null;
+                        }),
+                      ),
+                    ),
+                    for (final p in eras)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          key: ValueKey('spin-era-${p.id}'),
+                          label: Text(lifeWhenText(l10n, p)),
+                          selected: era?.id == p.id,
+                          onSelected: (_) => setState(() {
+                            _eraChosen = true;
+                            _eraId = p.id;
+                          }),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             if (!MediaQuery.of(context).disableAnimations) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
@@ -165,10 +222,14 @@ class _PersonSpinDialogState extends ConsumerState<PersonSpinDialog> with Single
 }
 
 class _Front extends StatelessWidget {
-  const _Front({required this.person, required this.width});
+  const _Front({required this.person, required this.width, this.era, this.eraLabel});
 
   final TreePerson person;
   final double width;
+
+  /// A photo by year instead of the main photo, with its year and age.
+  final LifePhoto? era;
+  final String? eraLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -184,7 +245,28 @@ class _Front extends StatelessWidget {
         color: scheme.surfaceContainerHighest,
       ),
       clipBehavior: Clip.antiAlias,
-      child: person.photoPath != null
+      child: era != null
+          ? Stack(
+              fit: StackFit.expand,
+              children: [
+                LifeImage(path: era!.path),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                    color: Colors.black54,
+                    child: Text(
+                      eraLabel ?? '',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : person.photoPath != null
           ? TreeImage(path: person.photoPath!)
           : Container(
               alignment: Alignment.center,

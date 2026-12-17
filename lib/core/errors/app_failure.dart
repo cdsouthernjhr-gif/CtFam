@@ -25,6 +25,8 @@ enum FailureKind {
   alreadyLinked,
   notFamilyMember,
   notSamePerson,
+  limitReached,
+  lastTag,
   unknown,
 }
 
@@ -122,6 +124,8 @@ class AppFailure implements Exception {
     'already_linked' => FailureKind.alreadyLinked,
     'not_family_member' => FailureKind.notFamilyMember,
     'not_same_person' => FailureKind.notSamePerson,
+    'limit_reached' => FailureKind.limitReached,
+    'last_tag' => FailureKind.lastTag,
     'not_authenticated' => FailureKind.forbidden,
     'invalid_input' ||
     'invalid_max_uses' ||

@@ -19,6 +19,8 @@ abstract final class Routes {
   static const familyTree = '/family-tree';
   static const familyLinks = '/family-links';
   static String treePerson(String id) => '$familyTree/$id';
+  static String lifePhotos(String personId) => '$familyTree/$personId/photos';
+  static const memories = '$familyTree/memories';
   static const collections = '/collections';
   static String collection(String id) => '$collections/$id';
 

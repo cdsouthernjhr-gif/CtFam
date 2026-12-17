@@ -21,6 +21,9 @@ import 'person_screen.dart';
 import 'person_spin_dialog.dart';
 import 'relation_sheet.dart';
 import 'tree_print_screen.dart';
+import '../data/life_photo_repository.dart';
+import '../domain/life_photos.dart';
+import 'life_photo_providers.dart';
 import 'tree_photo.dart';
 import 'tree_providers.dart';
 
@@ -54,11 +57,31 @@ class FamilyTreeScreen extends ConsumerWidget {
     final claimsForMe = claims.where((c) => adminFamilies.contains(c.familyId) && c.userId != me).toList();
     final myClaim = claims.where((c) => c.userId == me).firstOrNull;
     final waiting = visiblePending.length + mergesForMe.length + claimsForMe.length;
+    final year = ref.watch(treeYearProvider);
+    final album = ref.watch(lifeAlbumOrEmptyProvider(familyId));
+    final memoriesToday = album.onThisDay(DateTime.now()).length;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.treeTitle),
         actions: [
+          if (t != null && t.persons.isNotEmpty)
+            IconButton(
+              key: const Key('tree.byYear'),
+              tooltip: l10n.lifeTreeByYear,
+              isSelected: year != null,
+              icon: const Icon(Icons.history),
+              selectedIcon: const Icon(Icons.history_toggle_off),
+              onPressed: () => ref.read(treeYearProvider.notifier).set(year == null ? DateTime.now().year : null),
+            ),
+          IconButton(
+            key: const Key('tree.memories'),
+            tooltip: l10n.lifeMemories,
+            icon: memoriesToday > 0
+                ? Badge(label: Text('$memoriesToday'), child: const Icon(Icons.auto_awesome_outlined))
+                : const Icon(Icons.auto_awesome_outlined),
+            onPressed: () => context.push(Routes.memories),
+          ),
           if (t != null && t.persons.isNotEmpty)
             IconButton(
               key: const Key('tree.pdf'),
@@ -99,7 +122,8 @@ class FamilyTreeScreen extends ConsumerWidget {
           final data = showBranch ? branchView : all;
           return Column(
             children: [
-              _TreeCover(familyId: familyId, admin: admin),
+              if (year == null) _TreeCover(familyId: familyId, admin: admin),
+              if (year != null) _YearBar(range: treeYearRange(data.persons.values, DateTime.now()), year: year),
               if (branchView != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 0),
@@ -181,6 +205,8 @@ class FamilyTreeScreen extends ConsumerWidget {
                     : TreeCanvas(
                         tree: data,
                         highlightId: mine?.id,
+                        year: year,
+                        album: album,
                         onLongPress: adminFamilies.isEmpty
                             ? null
                             : (p) => _personActions(context, ref, familyId, all, p, adminFamilies.contains(p.familyId)),
@@ -309,8 +335,12 @@ class FamilyTreeScreen extends ConsumerWidget {
 
   /// Print options (scope, generations, style), then an A4 print preview
   /// from which it can be printed or shared.
-  Future<void> _exportPdf(BuildContext context, WidgetRef ref, String familyId, TreeData tree) =>
-      printFamilyTree(context, tree, ref.read(familyProvider(familyId)).value?.name ?? context.l10n.treeTitle);
+  Future<void> _exportPdf(BuildContext context, WidgetRef ref, String familyId, TreeData tree) => printFamilyTree(
+    context,
+    tree,
+    ref.read(familyProvider(familyId)).value?.name ?? context.l10n.treeTitle,
+    album: ref.read(lifeAlbumOrEmptyProvider(familyId)),
+  );
 
   Future<void> _showPending(
     BuildContext context,
@@ -476,10 +506,15 @@ class FamilyTreeScreen extends ConsumerWidget {
 /// spouse links. Pinch or use the buttons to zoom, drag to pan, double-tap to
 /// zoom in/out. Starts fitted to the screen width.
 class TreeCanvas extends StatefulWidget {
-  const TreeCanvas({required this.tree, this.highlightId, this.onLongPress, super.key});
+  const TreeCanvas({required this.tree, this.highlightId, this.onLongPress, this.year, this.album, super.key});
 
   final TreeData tree;
   final String? highlightId;
+
+  /// "Tree by year": each card shows the photo closest to [year] and the age
+  /// then; people not yet born are faded.
+  final int? year;
+  final LifeAlbum? album;
 
   /// Long-press on a card (owner/admin editing menu); null = disabled.
   final void Function(TreePerson person)? onLongPress;
@@ -596,6 +631,8 @@ class _TreeCanvasState extends State<TreeCanvas> {
                           child: _PersonCard(
                             person: widget.tree.persons[e.key]!,
                             highlight: e.key == widget.highlightId,
+                            year: widget.year,
+                            era: widget.year == null ? null : widget.album?.nearest(e.key, widget.year!),
                             onLongPress: widget.onLongPress,
                             onPhotoTap: (p) => showPersonSpin(context, widget.tree, p),
                           ),
@@ -635,10 +672,19 @@ class _TreeCanvasState extends State<TreeCanvas> {
 }
 
 class _PersonCard extends StatelessWidget {
-  const _PersonCard({required this.person, required this.highlight, this.onLongPress, this.onPhotoTap});
+  const _PersonCard({
+    required this.person,
+    required this.highlight,
+    this.onLongPress,
+    this.onPhotoTap,
+    this.year,
+    this.era,
+  });
 
   final TreePerson person;
   final bool highlight;
+  final int? year;
+  final LifePhoto? era;
   final void Function(TreePerson person)? onLongPress;
 
   /// Tapping the photo opens the spinning 3D card; the rest of the card
@@ -652,7 +698,16 @@ class _PersonCard extends StatelessWidget {
     final years = person.isDeceased
         ? '${person.birthDate.year} – ${person.deathDate!.year}'
         : '${person.birthDate.year}';
-    return Material(
+    final l10n = context.l10n;
+    final state = year == null ? YearState.alive : personInYear(person, year!);
+    final yearLine = year == null
+        ? (person.isDeceased ? '✝︎ $years' : years)
+        : switch (state) {
+            YearState.unborn => l10n.lifeNotBornYet,
+            YearState.passed => '✝︎ $years',
+            YearState.alive => l10n.lifeAge(year! - person.birthDate.year),
+          };
+    final card = Material(
       color: highlight ? scheme.primaryContainer : scheme.surfaceContainerHigh,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -676,8 +731,8 @@ class _PersonCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8), // a bigger touch target
                   child: StorageAvatar(
                     radius: 17,
-                    bucket: TreeRepository.photoBucket,
-                    path: person.photoPath,
+                    bucket: era != null ? LifePhotoRepository.bucket : TreeRepository.photoBucket,
+                    path: era?.path ?? person.photoPath,
                     initials: person.initials,
                   ),
                 ),
@@ -691,9 +746,79 @@ class _PersonCard extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, height: 1.15),
               ),
               const SizedBox(height: 2),
-              Text(person.isDeceased ? '✝︎ $years' : years, style: TextStyle(fontSize: 11, color: scheme.outline)),
+              Text(yearLine, style: TextStyle(fontSize: 11, color: scheme.outline)),
             ],
           ),
+        ),
+      ),
+    );
+    return switch (state) {
+      YearState.unborn => Opacity(opacity: 0.25, child: card),
+      YearState.passed => Opacity(opacity: 0.55, child: card),
+      YearState.alive => card,
+    };
+  }
+}
+
+/// Year slider for "tree by year".
+class _YearBar extends ConsumerWidget {
+  const _YearBar({required this.range, required this.year});
+
+  final ({int min, int max}) range;
+  final int year;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final y = year.clamp(range.min, range.max);
+    final set = ref.read(treeYearProvider.notifier).set;
+    return Material(
+      color: scheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.xs, 0),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Icon(Icons.history, size: 18, color: scheme.onSecondaryContainer),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    l10n.lifeTreeInYear(y),
+                    key: const Key('tree.yearLabel'),
+                    style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSecondaryContainer),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.lifeYearBack,
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: y > range.min ? () => set(y - 1) : null,
+                ),
+                IconButton(
+                  tooltip: l10n.lifeYearForward,
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: y < range.max ? () => set(y + 1) : null,
+                ),
+                IconButton(
+                  key: const Key('tree.yearClose'),
+                  tooltip: l10n.actionClose,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => set(null),
+                ),
+              ],
+            ),
+            if (range.max > range.min)
+              Slider(
+                key: const Key('tree.yearSlider'),
+                min: range.min.toDouble(),
+                max: range.max.toDouble(),
+                divisions: range.max - range.min,
+                value: y.toDouble(),
+                label: '$y',
+                onChanged: (v) => set(v.round()),
+              ),
+          ],
         ),
       ),
     );

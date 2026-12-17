@@ -236,6 +236,31 @@ const appFeatureAreas = <FeatureArea>[
       'Pautkan akaun: senarai ahli keluarga yang betul, tanda sudah dipautkan, gabung rekod berganda terus',
       'Link account: the right family\'s members, who is linked, merge duplicates in one step',
     ),
+    AppFeature(
+      '0.11.0',
+      'Gambar ikut tahun: garis masa gambar setiap orang (tahun, sekitar dekad atau tarikh penuh) dengan umur dikira sendiri',
+      'Photos by year: a photo timeline for everyone (year, around a decade or exact date) with their age worked out',
+    ),
+    AppFeature(
+      '0.11.0',
+      'Satu gambar, ramai orang: tandakan semua yang ada dalam gambar; ahli menambah gambar diri sendiri, pentadbir sesiapa',
+      'One photo, many people: tag everyone in it; members add photos of themselves, admins of anyone',
+    ),
+    AppFeature(
+      '0.11.0',
+      'Salasilah ikut tahun: peluncur tahun menunjukkan gambar dan umur setiap orang pada tahun itu',
+      'Family tree by year: a year slider shows everyone\'s photo and age in that year',
+    ),
+    AppFeature(
+      '0.11.0',
+      '"Dulu & Kini", tayangan "Membesar" dan Kenangan (pada hari ini, 10/20/30 tahun lalu)',
+      '"Then & Now", a "Growing up" slideshow and Memories (on this day, 10/20/30 years ago)',
+    ),
+    AppFeature(
+      '0.11.0',
+      'Gambar ikut tahun pada kad 3D dan PDF salasilah (cetak gambar sekitar dekad pilihan)',
+      'Photos by year on the 3D card and the family-tree PDF (print photos from a chosen decade)',
+    ),
   ]),
   FeatureArea(Icons.payments_outlined, 'Kutipan', 'Collections', [
     AppFeature(

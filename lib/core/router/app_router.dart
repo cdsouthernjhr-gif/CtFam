@@ -13,6 +13,8 @@ import '../../features/chat/presentation/chat_media_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/chat/presentation/conversation_screen.dart';
 import '../../features/chat/presentation/group_info_screen.dart';
+import '../../features/family_tree/presentation/life_photo_extras.dart';
+import '../../features/family_tree/presentation/life_timeline_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/dashboard/presentation/home_shell.dart';
 import '../../features/family/presentation/activity_screen.dart';
@@ -155,9 +157,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.familyTree,
         builder: (_, _) => const FamilyTreeScreen(),
         routes: [
+          GoRoute(path: 'memories', builder: (_, _) => const MemoriesScreen()),
           GoRoute(
             path: ':personId',
             builder: (_, state) => PersonScreen(personId: state.pathParameters['personId']!),
+            routes: [
+              GoRoute(
+                path: 'photos',
+                builder: (_, state) => LifeTimelineScreen(personId: state.pathParameters['personId']!),
+              ),
+            ],
           ),
         ],
       ),

@@ -14,6 +14,7 @@ import '../../family/domain/family_models.dart';
 import '../../family/presentation/family_providers.dart';
 import '../data/tree_repository.dart';
 import '../domain/tree_models.dart';
+import 'life_timeline_screen.dart';
 import 'person_form_sheet.dart';
 import 'relation_sheet.dart';
 import 'tree_photo.dart';
@@ -351,6 +352,8 @@ class _Body extends ConsumerWidget {
         ),
         if (person.notes != null)
           ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.notes), title: Text(person.notes!)),
+        const SizedBox(height: AppSpacing.sm),
+        PersonLifeStrip(familyId: familyId, tree: tree, person: person),
         group(l10n.treeParents, tree.parentsOf(person.id)),
         group(l10n.treeSpouses, tree.spousesOf(person.id)),
         group(l10n.treeSiblings, tree.siblingsOf(person.id)),

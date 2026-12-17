@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.11.0] - 2026-12-18: Photos by year
+
+### Added
+- **Photos by year** on every family-tree record (also people without an account and those who have
+  passed away): each photo has a year, "around the 1980s" or an exact date, an optional caption, and
+  the age of each person in it is worked out from their birth date. Timeline on the person page
+  ("See all"), full-screen viewer with download, "Use as main photo", edit, untag and delete.
+- **One photo, many people**: tag everyone in it (from the whole clan); the photo shows on each
+  person's timeline and they are notified. Members add photos they are in; owners/admins add photos
+  of anyone. A tagged person can remove their own tag.
+- **Family tree by year**: the ⟲ button shows a year slider; every card shows the photo closest to
+  that year and the age then, people not born yet are faded and those who had passed away are dimmed.
+- **Then & Now** (two photos side by side with a slider), **Growing up** slideshow, and **Memories**
+  (photos taken on this day in earlier years and 10/20/30… years ago), with a daily notification
+  for photos with an exact date.
+- 3D photo card: chips to switch between the main photo and photos by year (opens on the closest
+  year in "tree by year"). PDF: print everyone's photo from around a chosen decade.
+
+### Database
+- Migration `20261218000100_life_photos`: tables `life_photos`, `life_photo_people` (RLS: the clan of
+  the photo's family and of the tagged people), private bucket `life-photos` (5 MB, JPEG/PNG/WebP),
+  RPCs `add_life_photo`, `update_life_photo`, `untag_life_photo`, `delete_life_photo`, merges move
+  tags, daily `dispatch_life_memories` (pg_cron).
+
 ## [0.10.7] - 2026-12-17: Download chat files, send any format
 
 ### Added

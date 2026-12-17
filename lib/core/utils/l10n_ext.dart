@@ -47,6 +47,8 @@ extension AppLocalizationsX on AppLocalizations {
     FailureKind.alreadyLinked => errorAlreadyLinked,
     FailureKind.notFamilyMember => errorNotFamilyMember,
     FailureKind.notSamePerson => errorNotSamePerson,
+    FailureKind.limitReached => errorLimitReached,
+    FailureKind.lastTag => errorLastTag,
     FailureKind.unknown => errorGeneric,
   };
 

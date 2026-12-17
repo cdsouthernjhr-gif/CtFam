@@ -10,30 +10,35 @@ import 'package:printing/printing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../data/life_photo_repository.dart';
 import '../data/tree_repository.dart';
+import '../domain/life_photos.dart';
 import '../domain/tree_models.dart';
 import 'tree_pdf.dart';
 
 /// Asks what to print, then opens the print preview.
-Future<void> printFamilyTree(BuildContext context, TreeData tree, String familyName) async {
+Future<void> printFamilyTree(BuildContext context, TreeData tree, String familyName, {LifeAlbum? album}) async {
   final options = await showModalBottomSheet<TreePdfOptions>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => TreePrintOptionsSheet(tree: tree),
+    builder: (_) => TreePrintOptionsSheet(tree: tree, album: album),
   );
   if (options == null || !context.mounted) return;
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => TreePrintPreviewScreen(tree: tree, familyName: familyName, options: options),
+      builder: (_) => TreePrintPreviewScreen(tree: tree, familyName: familyName, options: options, album: album),
     ),
   );
 }
 
 class TreePrintOptionsSheet extends StatefulWidget {
-  const TreePrintOptionsSheet({required this.tree, super.key});
+  const TreePrintOptionsSheet({required this.tree, this.album, super.key});
 
   final TreeData tree;
+
+  /// Photos by year, to print everyone as they looked around a chosen decade.
+  final LifeAlbum? album;
 
   @override
   State<TreePrintOptionsSheet> createState() => _TreePrintOptionsSheetState();
@@ -44,6 +49,7 @@ class _TreePrintOptionsSheetState extends State<TreePrintOptionsSheet> {
   var _style = PdfStyle.chart;
   var _generations = 0; // 0 = all
   var _photos = true;
+  int? _photoDecade; // null = main photos
   String? _rootId;
 
   @override
@@ -56,7 +62,12 @@ class _TreePrintOptionsSheetState extends State<TreePrintOptionsSheet> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final people = widget.tree.persons.values.toList()..sort((a, b) => a.fullName.compareTo(b.fullName));
-    final hasPhotos = widget.tree.persons.values.any((p) => p.photoPath != null);
+    final lifePhotos = [
+      for (final p in widget.album?.photos ?? const <LifePhoto>[])
+        if (p.personIds.any(widget.tree.persons.containsKey)) p,
+    ];
+    final hasPhotos = widget.tree.persons.values.any((p) => p.photoPath != null) || lifePhotos.isNotEmpty;
+    final decades = <int>{for (final p in lifePhotos) p.year - p.year % 10}.toList()..sort();
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
@@ -143,6 +154,17 @@ class _TreePrintOptionsSheetState extends State<TreePrintOptionsSheet> {
                 value: _photos,
                 onChanged: (v) => setState(() => _photos = v),
               ),
+            if (hasPhotos && _style == PdfStyle.chart && _photos && decades.isNotEmpty)
+              DropdownButtonFormField<int?>(
+                key: const ValueKey('print.photoYear'),
+                initialValue: _photoDecade,
+                decoration: InputDecoration(labelText: l.lifePdfWhichPhotos),
+                items: [
+                  DropdownMenuItem(value: null, child: Text(l.lifePdfMainPhotos)),
+                  for (final d in decades) DropdownMenuItem(value: d, child: Text(l.lifePdfAround(l.lifeDecade(d)))),
+                ],
+                onChanged: (v) => setState(() => _photoDecade = v),
+              ),
             const SizedBox(height: AppSpacing.sm),
             Text(l.treePdfFontNote, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: AppSpacing.md),
@@ -157,6 +179,7 @@ class _TreePrintOptionsSheetState extends State<TreePrintOptionsSheet> {
                   rootId: _scope == PdfScope.all ? null : _rootId,
                   maxGenerations: _generations == 0 ? null : _generations,
                   photos: _photos && hasPhotos && _style == PdfStyle.chart,
+                  photoYear: _photoDecade == null ? null : _photoDecade! + 5,
                 ),
               ),
             ),
@@ -193,11 +216,18 @@ TreePdfText treePdfText(AppLocalizations l, String familyName, DateTime now) => 
 
 /// Print preview with print and share buttons (A4).
 class TreePrintPreviewScreen extends ConsumerStatefulWidget {
-  const TreePrintPreviewScreen({required this.tree, required this.familyName, required this.options, super.key});
+  const TreePrintPreviewScreen({
+    required this.tree,
+    required this.familyName,
+    required this.options,
+    this.album,
+    super.key,
+  });
 
   final TreeData tree;
   final String familyName;
   final TreePdfOptions options;
+  final LifeAlbum? album;
 
   @override
   ConsumerState<TreePrintPreviewScreen> createState() => _TreePrintPreviewScreenState();
@@ -210,10 +240,25 @@ class _TreePrintPreviewScreenState extends ConsumerState<TreePrintPreviewScreen>
     final photos = <String, Uint8List>{};
     if (widget.options.photos) {
       final repo = ref.read(treeRepositoryProvider);
-      final withPhotos = widget.tree.persons.values.where((p) => p.photoPath != null).take(200).toList();
+      final lifeRepo = ref.read(lifePhotoRepositoryProvider);
+      final year = widget.options.photoYear;
+      // Photo by year closest to the chosen decade, else the main photo.
+      Future<Uint8List?> photoOf(TreePerson p) async {
+        final era = year == null ? null : widget.album?.nearest(p.id, year);
+        if (era != null) {
+          final b = await lifeRepo.downloadForPdf(era.path);
+          if (b != null) return b;
+        }
+        return p.photoPath == null ? null : repo.downloadPhoto(p.photoPath!);
+      }
+
+      final withPhotos = widget.tree.persons.values
+          .where((p) => p.photoPath != null || (year != null && (widget.album?.of(p.id).isNotEmpty ?? false)))
+          .take(200)
+          .toList();
       for (var i = 0; i < withPhotos.length; i += 6) {
         final batch = withPhotos.skip(i).take(6).toList();
-        final bytes = await Future.wait(batch.map((p) => repo.downloadPhoto(p.photoPath!)));
+        final bytes = await Future.wait(batch.map(photoOf));
         for (var j = 0; j < batch.length; j++) {
           if (bytes[j] != null) photos[batch[j].id] = bytes[j]!;
         }

@@ -105,6 +105,7 @@ String? safeNotificationRoute(Object? raw) {
     '/calendar',
     '/notifications',
     '/family-tree',
+    '/family-tree/memories',
     '/family-links',
     '/collections',
   };

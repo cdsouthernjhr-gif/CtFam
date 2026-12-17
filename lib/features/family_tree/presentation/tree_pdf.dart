@@ -30,6 +30,7 @@ class TreePdfOptions {
     this.rootId,
     this.maxGenerations,
     this.photos = true,
+    this.photoYear,
   });
 
   final PdfScope scope;
@@ -43,6 +44,9 @@ class TreePdfOptions {
   /// [PdfScope.branchPerPage] it applies to each child's section.
   final int? maxGenerations;
   final bool photos;
+
+  /// Use each person's photo by year closest to this year (null = main photos).
+  final int? photoYear;
 }
 
 /// Localised texts (provided by the caller).
